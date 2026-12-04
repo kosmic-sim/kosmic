@@ -1,0 +1,10 @@
+# Topological dependency order across Kosmic core interface targets.
+add_subdirectory(utils)
+add_subdirectory(strategy)
+add_subdirectory(execution)
+add_subdirectory(spacetime)
+add_subdirectory(lattice)
+add_subdirectory(theory)
+add_subdirectory(configuration)
+add_subdirectory(constraint)
+add_subdirectory(stage)

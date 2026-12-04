@@ -1,0 +1,1 @@
+/usr/sbin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/DecompositionAndLocalLattice.dir/link.d CMakeFiles/DecompositionAndLocalLattice.dir/core/lattice/DecompositionAndLocalLattice.cc.o -o DecompositionAndLocalLattice

@@ -1,0 +1,19 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/utils/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/strategy/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/execution/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/spacetime/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/lattice/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/theory/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/configuration/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/constraint/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/stage/cmake_install.cmake",
+		"/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

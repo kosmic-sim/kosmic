@@ -1,0 +1,38 @@
+[
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/FieldCompilation.dir/core/theory/FieldCompilation.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/theory/FieldCompilation.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/theory/FieldCompilation.cc",
+  "output": "tests/CMakeFiles/FieldCompilation.dir/core/theory/FieldCompilation.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/HandleSemantics.dir/core/execution/HandleSemantics.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/execution/HandleSemantics.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/execution/HandleSemantics.cc",
+  "output": "tests/CMakeFiles/HandleSemantics.dir/core/execution/HandleSemantics.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/PipelineAliasing.dir/core/strategy/PipelineAliasing.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/strategy/PipelineAliasing.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/strategy/PipelineAliasing.cc",
+  "output": "tests/CMakeFiles/PipelineAliasing.dir/core/strategy/PipelineAliasing.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/DecompositionAndLocalLattice.dir/core/lattice/DecompositionAndLocalLattice.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/lattice/DecompositionAndLocalLattice.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/lattice/DecompositionAndLocalLattice.cc",
+  "output": "tests/CMakeFiles/DecompositionAndLocalLattice.dir/core/lattice/DecompositionAndLocalLattice.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/FieldStorage.dir/core/configuration/FieldStorage.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/FieldStorage.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/FieldStorage.cc",
+  "output": "tests/CMakeFiles/FieldStorage.dir/core/configuration/FieldStorage.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/FieldConfiguration.dir/core/configuration/FieldConfiguration.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/FieldConfiguration.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/FieldConfiguration.cc",
+  "output": "tests/CMakeFiles/FieldConfiguration.dir/core/configuration/FieldConfiguration.cc.o"
+}
+]
