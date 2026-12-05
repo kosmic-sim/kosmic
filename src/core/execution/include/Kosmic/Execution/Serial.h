@@ -14,7 +14,7 @@ public:
   HostBuffer() = default;
 
   HostBuffer(std::string_view label, std::size_t n)
-      : data_(std::make_shared<T[]>(n)), size_(n), label_(label) {}
+      : data_(new T[n]()), size_(n), label_(label) {}
 
   std::size_t size() const { return size_; }
   std::string_view label() const { return label_; }

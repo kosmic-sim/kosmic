@@ -172,6 +172,14 @@ public:
     return GlobalSite{s.value + (next - coord) * stride_[axis]};
   }
 
+  bool sameLayout(const UniformLattice& other) const {
+    const auto& d1 = geometry_.domain();
+    const auto& d2 = other.geometry_.domain();
+    return d1.lower == d2.lower && d1.upper == d2.upper &&
+           d1.periodic == d2.periodic && extents_ == other.extents_ &&
+           spacing_ == other.spacing_;
+  }
+
 private:
   G geometry_;
   Extents extents_{};

@@ -41,3 +41,7 @@ namespace kosmic::utils::math {
 inline constexpr double pi = 3.141592653589793238462643383279502884;
 
 } // namespace kosmic::utils::math
+
+namespace kosmic::core::utils {
+namespace math = ::kosmic::utils::math;
+}

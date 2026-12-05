@@ -2,9 +2,9 @@
 
 #include <Kosmic/Configuration/FieldConfiguration.h>
 #include <Kosmic/Lattice/Decomposition.h>
-#include <Kosmic/Lattice/DiscretizerStrategy.h>
+#include <Kosmic/Lattice/Discretizer.h>
 #include <Kosmic/Lattice/LocalLattice.h>
-#include <Kosmic/Setup/Initializer.h>
+#include <Kosmic/Configuration/Initializer.h>
 #include <Kosmic/Simulation/SimulationSpec.h>
 #include <Kosmic/Stage/Stage.h>
 #include <Kosmic/Strategy/Strategy.h>

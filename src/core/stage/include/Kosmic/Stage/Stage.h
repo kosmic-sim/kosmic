@@ -5,7 +5,7 @@
 #include <Kosmic/Stage/Logger.h>
 #include <Kosmic/Stage/Recorder.h>
 #include <Kosmic/Stage/StageLimit.h>
-#include <Kosmic/Stage/TimestepController.h>
+#include <Kosmic/Stage/TimeStepController.h>
 #include <Kosmic/Strategy/Strategy.h>
 #include <Kosmic/Utils/Math.h>
 
