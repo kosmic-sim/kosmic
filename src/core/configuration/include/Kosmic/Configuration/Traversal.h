@@ -1,31 +1,35 @@
 #pragma once
 
 #include <Kosmic/Configuration/FieldStorage.h>
+#include <Kosmic/Lattice/StorageLattice.h>
+
+#include <cstddef>
 
 namespace kosmic::core::configuration {
 
-/// Every valid element *represented on the lattice*. On a LocalLattice this
-/// includes valid ghost copies, so a global element may be visited on several
-/// ranks. Use forEachOwnedElement for globally unique traversal.
-/// Valid elements are not assumed contiguous: every slot is visited and the
-/// lattice's validity predicate masks padding.
+/// Every valid element of placement P *represented on the lattice*. On a
+/// LocalLattice this includes valid ghost copies, so a global element may be
+/// visited on several ranks. Use forEachOwnedElement for globally unique
+/// updates. Valid elements are not assumed contiguous: every slot is visited
+/// and the validity predicate masks padding.
 template <lattice::LatticePlacement P, lattice::StorageLattice L, execution::BackendType B, typename F>
 void forEachElement(const B& backend, const L& l, const F& f) {
   using I = lattice::IndexOf<L, P>;
   backend.exec.parallelFor(lattice::slotRange<P>(l).raw(), [=](std::size_t raw) {
     const I i{raw};
-    if (l.isValid(i)) f(i);
+    if (lattice::isValidElement(l, i)) f(i);
   });
 }
 
-/// Physical elements owned by this rank. Use for reductions and anything
-/// that must count each element exactly once across ranks.
+/// Physical elements owned by this rank, for UPDATES. Each spatial element
+/// is updated on exactly one rank; a HOMOGENEOUS value is updated on every
+/// rank (replicas stay identical because every rank applies the same update).
 template <lattice::LatticePlacement P, lattice::OwnershipLattice L, execution::BackendType B, typename F>
 void forEachOwnedElement(const B& backend, const L& l, const F& f) {
   using I = lattice::IndexOf<L, P>;
   backend.exec.parallelFor(lattice::slotRange<P>(l).raw(), [=](std::size_t raw) {
     const I i{raw};
-    if (l.isValid(i) && l.isOwned(i)) f(i);
+    if (lattice::isValidElement(l, i) && lattice::isOwnedElement(l, i)) f(i);
   });
 }
 
@@ -37,22 +41,32 @@ void forEachSlot(const B& backend, const L& l, const F& f) {
   backend.exec.parallelFor(lattice::slotRange<P>(l).raw(), [=](std::size_t raw) { f(I{raw}); });
 }
 
-/// Scalar reduction over owned physical elements, each counted exactly once
-/// across ranks. Deliberately restricted to double (observables, residuals);
-/// not a general reduction abstraction. Complex, integer or composite
-/// accumulators require a separate API built on backend reduction capabilities.
+/// Scalar reduction over physical elements, each counted exactly once across
+/// ranks: owned spatial elements; for HOMOGENEOUS, rank 0's replica only.
+///
+/// Deliberately restricted to double (observables, residuals); not a general
+/// reduction abstraction. Collective: every rank must call it.
 template <lattice::LatticePlacement P, lattice::OwnershipLattice L, execution::BackendType B, typename F>
 double sumOverOwnedElements(const B& backend, const L& l, const F& f) {
   using I = lattice::IndexOf<L, P>;
-  const double local = backend.exec.parallelSum(lattice::slotRange<P>(l).raw(), [=](std::size_t raw) {
-    const I i{raw};
-    return (l.isValid(i) && l.isOwned(i)) ? f(i) : 0.0;
-  });
+  double local = 0.0;
+  if constexpr (P == lattice::LatticePlacement::HOMOGENEOUS) {
+    local = l.rank() == 0 ? f(I{0}) : 0.0;
+  } else {
+    local = backend.exec.parallelSum(lattice::slotRange<P>(l).raw(), [=](std::size_t raw) {
+      const I i{raw};
+      return (lattice::isValidElement(l, i) && lattice::isOwnedElement(l, i)) ? f(i) : 0.0;
+    });
+  }
   return backend.dist.allReduceSum(local);
 }
 
-/// Convenience overloads deriving lattice and placement from a storage.
+/// Convenience overload deriving lattice and placement from a storage.
 template <typename S, execution::BackendType B, typename F>
+  requires requires {
+    typename S::field;
+    typename S::lattice_type;
+  }
 void forEachElement(const B& backend, const S& storage, const F& f) {
   forEachElement<S::field::placement>(backend, storage.lattice(), f);
 }

@@ -26,15 +26,28 @@ public:
   parameters_type parameters{};
 
   SectorStorage(const B& backend, const L& lattice, parameters_type params = {})
-      : parameters(std::move(params)), fields_(FieldStorage<Fields, L, B>(backend, lattice)...) {}
+      : parameters(std::move(params)),
+        fields_(FieldStorage<Fields, L, B>(backend, lattice)...) {}
 
-  /// Storage of field F. Compile error if F is not a field of this sector.
+  /// Storage handle of field F. Compile error if F is not a field of this
+  /// sector (exact type match). Values are writable through the handle.
   template <theory::FieldType F>
   const FieldStorage<F, L, B>& field() const {
-    static_assert(S::fields::contains(F::name), "SectorStorage: field is not part of this sector");
+    static_assert(S::fields::template has<F>, "SectorStorage: field is not part of this sector");
     return std::get<FieldStorage<F, L, B>>(fields_);
   }
 
+  /// Rebinds the handle of field F.
+  /// Structural operation: the replacement must be allocated on the same
+  /// lattice layout. Used to build workspace views (cloneFields,
+  /// withFieldsFrom); not intended for physics code.
+  template <theory::FieldType F>
+  void replaceField(FieldStorage<F, L, B> storage) {
+    static_assert(S::fields::template has<F>, "SectorStorage: field is not part of this sector");
+    std::get<FieldStorage<F, L, B>>(fields_) = std::move(storage);
+  }
+
+  /// Fully independent copy of all fields and parameters.
   SectorStorage clone() const {
     SectorStorage copy(*this);
     copy.fields_ = std::apply(

@@ -1,76 +1,65 @@
 #pragma once
 
+#include <Kosmic/Lattice/Placement.h>
 #include <Kosmic/Utils/FixedString.h>
+#include <Kosmic/Utils/Names.h>
+
+#include <array>
+#include <cstddef>
 #include <string_view>
 #include <type_traits>
-#include <Kosmic/Lattice/Placement.h>
+
 namespace kosmic::core::theory {
+
+using lattice::LatticePlacement;
 
 /// Compile-time descriptor of a physical field. Holds no data.
 ///
-/// @tparam Name       Unique identifier; used for type-level lookup, JSON spec
-///                    keys and checkpoint dataset names.
+/// @tparam Name       Unique identifier: type-level lookup, JSON spec key,
+///                    checkpoint dataset name.
 /// @tparam Placement  Lattice location of the degrees of freedom.
-/// @tparam ValueType  Per-location value (double, Kokkos::complex<double>,
-///                    an SU(2) matrix type, ...).
-template <utils::FixedString Name, lattice::LatticePlacement Placement,
-          typename ValueType>
+/// @tparam ValueType  Per-location value (double, complex, SU(N) matrix, ...).
+template <utils::FixedString Name, LatticePlacement Placement, typename ValueType>
 struct Field {
   using valueType = ValueType;
-  static constexpr lattice::LatticePlacement placement = Placement;
+  static constexpr LatticePlacement placement = Placement;
   static constexpr std::string_view name = Name.view();
 };
 
-// We define a trait here so that only things that are field would pass,
-// First we declare anything would be false type by default.
-// Then we define a field type to be true.
+/// Trait: true only for specializations of Field<...>.
 template <typename T>
 struct IsField : std::false_type {};
 
-template <utils::FixedString Name, lattice::LatticePlacement Placement, typename ValueType>
-struct IsField<Field<Name, Placement,ValueType>> : std::true_type {};
+template <utils::FixedString Name, LatticePlacement Placement, typename ValueType>
+struct IsField<Field<Name, Placement, ValueType>> : std::true_type {};
 
-// Concept form, usable in template parameter lists.
 template <typename T>
-concept FieldType = IsField<T>::value ;
+concept FieldType = IsField<T>::value;
 
-namespace detail {
-
-/// True if all field names in the pack are pairwise distinct.
-template <typename... Fields> consteval bool uniqueNames() {
-  constexpr std::string_view names[] = {Fields::name...};
-  for (std::size_t i = 0; i < sizeof...(Fields); ++i)
-    for (std::size_t j = i + 1; j < sizeof...(Fields); ++j)
-      if (names[i] == names[j])
-        return false;
-  return true;
-}
-
-template <> consteval bool uniqueNames<>() { return true; }
-
-} // namespace detail
-
-/// Ordered, compile-time collection of Field descriptors.
-///
-/// Names must be unique so that a field can be addressed unambiguously
-/// by name or by type within a Sector.
-template <typename... Fields> struct FieldSet {
-  static_assert(detail::uniqueNames<Fields...>(),
+/// Ordered, compile-time collection of Field descriptors with unique names.
+template <FieldType... Fields>
+struct FieldSet {
+  static_assert(utils::allDistinct(std::array<std::string_view, sizeof...(Fields)>{Fields::name...}),
                 "FieldSet: field names must be unique");
 
   static constexpr std::size_t size = sizeof...(Fields);
 
+  /// True if a field with this name is in the set.
   static constexpr bool contains(std::string_view name) {
     return ((Fields::name == name) || ...);
   }
+
+  /// True if exactly this Field type is in the set (name, placement and
+  /// value type all match). Prefer this over contains() for validation.
+  template <typename F>
+  static constexpr bool has = (std::is_same_v<F, Fields> || ...);
 };
 
 template <typename T>
 struct IsFieldSet : std::false_type {};
 
-template <typename... Fields>
-struct IsFieldSet<FieldSet<Fields...>>
-    : std::bool_constant<(FieldType<Fields> && ...)> {};
+template <FieldType... Fields>
+struct IsFieldSet<FieldSet<Fields...>> : std::true_type {};
 
 template <typename T>
 concept FieldSetType = IsFieldSet<T>::value;

@@ -1,10 +1,32 @@
-# Topological dependency order across Kosmic core interface targets.
+# Declares a header-only core module.
+#   target : CMake target name (e.g. KosmicLattice)
+#   alias  : namespaced alias suffix (e.g. Lattice -> Kosmic::Lattice)
+#   ARGN   : Kosmic:: targets this module depends on
+function(kosmic_add_header_module target alias)
+  add_library(${target} INTERFACE)
+  add_library(Kosmic::${alias} ALIAS ${target})
+  target_include_directories(${target}
+    INTERFACE
+      $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+      $<INSTALL_INTERFACE:include>
+  )
+  target_compile_features(${target} INTERFACE cxx_std_20)
+  if(ARGN)
+    target_link_libraries(${target} INTERFACE ${ARGN})
+  endif()
+endfunction()
+
+# Order follows dependencies.
 add_subdirectory(utils)
 add_subdirectory(strategy)
-add_subdirectory(execution)
 add_subdirectory(spacetime)
 add_subdirectory(lattice)
 add_subdirectory(theory)
+add_subdirectory(law)
+add_subdirectory(execution)
 add_subdirectory(configuration)
-add_subdirectory(constraint)
+add_subdirectory(context)
+add_subdirectory(evolution)
 add_subdirectory(stage)
+add_subdirectory(simulation)
+add_subdirectory(setup)
