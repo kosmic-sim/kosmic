@@ -2,6 +2,7 @@
 
 #include <Kosmic/Configuration/FieldStorage.h>
 #include <Kosmic/Lattice/StorageLattice.h>
+#include <Kosmic/Utils/Portability.h>
 
 #include <cstddef>
 
@@ -12,10 +13,13 @@ namespace kosmic::core::configuration {
 /// visited on several ranks. Use forEachOwnedElement for globally unique
 /// updates. Valid elements are not assumed contiguous: every slot is visited
 /// and the validity predicate masks padding.
+///
+/// `f` is invoked inside a kernel: it must be a KOSMIC_LAMBDA taking the
+/// concrete index type lattice::IndexOf<L, P>.
 template <lattice::LatticePlacement P, lattice::StorageLattice L, execution::BackendType B, typename F>
 void forEachElement(const B& backend, const L& l, const F& f) {
   using I = lattice::IndexOf<L, P>;
-  backend.exec.parallelFor(lattice::slotRange<P>(l).raw(), [=](std::size_t raw) {
+  backend.exec.parallelFor(lattice::slotRange<P>(l).raw(), KOSMIC_LAMBDA(std::size_t raw) {
     const I i{raw};
     if (lattice::isValidElement(l, i)) f(i);
   });
@@ -27,7 +31,7 @@ void forEachElement(const B& backend, const L& l, const F& f) {
 template <lattice::LatticePlacement P, lattice::OwnershipLattice L, execution::BackendType B, typename F>
 void forEachOwnedElement(const B& backend, const L& l, const F& f) {
   using I = lattice::IndexOf<L, P>;
-  backend.exec.parallelFor(lattice::slotRange<P>(l).raw(), [=](std::size_t raw) {
+  backend.exec.parallelFor(lattice::slotRange<P>(l).raw(), KOSMIC_LAMBDA(std::size_t raw) {
     const I i{raw};
     if (lattice::isValidElement(l, i) && lattice::isOwnedElement(l, i)) f(i);
   });
@@ -38,14 +42,18 @@ void forEachOwnedElement(const B& backend, const L& l, const F& f) {
 template <lattice::LatticePlacement P, lattice::StorageLattice L, execution::BackendType B, typename F>
 void forEachSlot(const B& backend, const L& l, const F& f) {
   using I = lattice::IndexOf<L, P>;
-  backend.exec.parallelFor(lattice::slotRange<P>(l).raw(), [=](std::size_t raw) { f(I{raw}); });
+  backend.exec.parallelFor(lattice::slotRange<P>(l).raw(), KOSMIC_LAMBDA(std::size_t raw) {
+    f(I{raw});
+  });
 }
 
 /// Scalar reduction over physical elements, each counted exactly once across
 /// ranks: owned spatial elements; for HOMOGENEOUS, rank 0's replica only.
 ///
 /// Deliberately restricted to double (observables, residuals); not a general
-/// reduction abstraction. Collective: every rank must call it.
+/// reduction abstraction. Collective: every rank must call it. On threaded and
+/// GPU backends the local summation order is not fixed, so results are not
+/// bitwise reproducible across runs.
 template <lattice::LatticePlacement P, lattice::OwnershipLattice L, execution::BackendType B, typename F>
 double sumOverOwnedElements(const B& backend, const L& l, const F& f) {
   using I = lattice::IndexOf<L, P>;
@@ -53,7 +61,7 @@ double sumOverOwnedElements(const B& backend, const L& l, const F& f) {
   if constexpr (P == lattice::LatticePlacement::HOMOGENEOUS) {
     local = l.rank() == 0 ? f(I{0}) : 0.0;
   } else {
-    local = backend.exec.parallelSum(lattice::slotRange<P>(l).raw(), [=](std::size_t raw) {
+    local = backend.exec.parallelSum(lattice::slotRange<P>(l).raw(), KOSMIC_LAMBDA(std::size_t raw) {
       const I i{raw};
       return (lattice::isValidElement(l, i) && lattice::isOwnedElement(l, i)) ? f(i) : 0.0;
     });

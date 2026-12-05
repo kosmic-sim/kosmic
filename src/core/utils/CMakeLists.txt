@@ -1,10 +1,7 @@
-add_library(KosmicUtils INTERFACE)
-add_library(Kosmic::Utils ALIAS KosmicUtils)
+kosmic_add_header_module(KosmicUtils Utils)
 
-target_include_directories(KosmicUtils
-  INTERFACE
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>
-)
-
-target_compile_features(KosmicUtils INTERFACE cxx_std_20)
+# With Kokkos, portability macros and the device math header apply build-wide:
+# every core target links KosmicUtils, so every translation unit agrees.
+if(KOSMIC_WITH_KOKKOS)
+  target_link_libraries(KosmicUtils INTERFACE Kosmic::KokkosPortability)
+endif()

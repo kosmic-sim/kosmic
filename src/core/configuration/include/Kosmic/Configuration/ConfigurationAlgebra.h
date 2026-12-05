@@ -3,6 +3,7 @@
 #include <Kosmic/Configuration/Traversal.h>
 #include <Kosmic/Configuration/WriteTargets.h>
 #include <Kosmic/Law/DynamicalLaw.h>
+#include <Kosmic/Utils/Portability.h>
 
 #include <concepts>
 #include <type_traits>
@@ -17,14 +18,24 @@
 ///   copy  : y = x
 ///   scale : y = a y
 ///   axpy  : y = y + a x
+///
+/// Kernels live in named per-storage functions (detail::*Storage) so that
+/// device lambdas are never defined inside another lambda.
 namespace kosmic::core::configuration {
 
 /// Value types valid for RK targets: a vector space over the reals.
+///
+/// Requirements:
+///  - T{} is the additive identity (semantic requirement on the value type,
+///    verified by tests; not expressible as a concept);
+///  - copy-assignable (zero, copy and scale assign);
+///  - closed under addition and real scalar multiplication.
 /// Group-valued types (SU(N) matrices) do not qualify; they belong to
 /// splitting schemes.
 template <typename T>
 concept VectorSpaceValue =
   std::default_initializable<T> &&
+  std::is_copy_assignable_v<T> &&
   requires(T x, T y, double a) {
     { x + y } -> std::convertible_to<T>;
     { a * x } -> std::convertible_to<T>;
@@ -38,6 +49,12 @@ template <typename... W>
 struct VectorSpaceTargets<law::WriteSet<W...>>
     : std::bool_constant<(VectorSpaceValue<typename W::field::valueType> && ...)> {};
 
+/// Lattices able to report structural identity with another instance.
+template <typename L>
+concept LayoutComparable = requires(const L& a, const L& b) {
+  { a.sameLayout(b) } -> std::same_as<bool>;
+};
+
 namespace detail {
 
 /// Owned elements where ownership exists; physical elements otherwise.
@@ -50,6 +67,35 @@ void forEachTargetElement(const B& backend, const L& lattice, const Fn& fn) {
   }
 }
 
+template <typename Storage, execution::BackendType B>
+void zeroStorage(const B& backend, const Storage& ys) {
+  using V = typename Storage::valueType;
+  using Index = typename Storage::index;
+  forEachTargetElement<Storage::field::placement>(backend, ys.lattice(),
+                                                  KOSMIC_LAMBDA(Index i) { ys(i) = V{}; });
+}
+
+template <typename Storage, execution::BackendType B>
+void copyStorage(const B& backend, const Storage& ys, const Storage& xs) {
+  using Index = typename Storage::index;
+  forEachTargetElement<Storage::field::placement>(backend, ys.lattice(),
+                                                  KOSMIC_LAMBDA(Index i) { ys(i) = xs(i); });
+}
+
+template <typename Storage, execution::BackendType B>
+void scaleStorage(const B& backend, const Storage& ys, double a) {
+  using Index = typename Storage::index;
+  forEachTargetElement<Storage::field::placement>(backend, ys.lattice(),
+                                                  KOSMIC_LAMBDA(Index i) { ys(i) = a * ys(i); });
+}
+
+template <typename Storage, execution::BackendType B>
+void axpyStorage(const B& backend, const Storage& ys, double a, const Storage& xs) {
+  using Index = typename Storage::index;
+  forEachTargetElement<Storage::field::placement>(backend, ys.lattice(),
+                                                  KOSMIC_LAMBDA(Index i) { ys(i) += a * xs(i); });
+}
+
 } // namespace detail
 
 /// y = 0 on every target.
@@ -57,10 +103,7 @@ template <typename Writes, typename Config, execution::BackendType B>
   requires VectorSpaceTargets<Writes>::value
 void zero(const B& backend, Config& y) {
   forEachWriteTarget(Writes{}, [&]<typename S, typename F>() {
-    using V = typename F::valueType;
-    const auto ys = y.template field<S, F>();
-    detail::forEachTargetElement<F::placement>(backend, ys.lattice(),
-                                               [=](auto i) { ys(i) = V{}; });
+    detail::zeroStorage(backend, y.template field<S, F>());
   });
 }
 
@@ -69,10 +112,7 @@ template <typename Writes, typename Config, execution::BackendType B>
   requires VectorSpaceTargets<Writes>::value
 void copy(const B& backend, Config& y, const Config& x) {
   forEachWriteTarget(Writes{}, [&]<typename S, typename F>() {
-    const auto ys = y.template field<S, F>();
-    const auto xs = x.template field<S, F>();
-    detail::forEachTargetElement<F::placement>(backend, ys.lattice(),
-                                               [=](auto i) { ys(i) = xs(i); });
+    detail::copyStorage(backend, y.template field<S, F>(), x.template field<S, F>());
   });
 }
 
@@ -81,9 +121,7 @@ template <typename Writes, typename Config, execution::BackendType B>
   requires VectorSpaceTargets<Writes>::value
 void scale(const B& backend, Config& y, double a) {
   forEachWriteTarget(Writes{}, [&]<typename S, typename F>() {
-    const auto ys = y.template field<S, F>();
-    detail::forEachTargetElement<F::placement>(backend, ys.lattice(),
-                                               [=](auto i) { ys(i) = a * ys(i); });
+    detail::scaleStorage(backend, y.template field<S, F>(), a);
   });
 }
 
@@ -92,33 +130,27 @@ template <typename Writes, typename Config, execution::BackendType B>
   requires VectorSpaceTargets<Writes>::value
 void axpy(const B& backend, Config& y, double a, const Config& x) {
   forEachWriteTarget(Writes{}, [&]<typename S, typename F>() {
-    const auto ys = y.template field<S, F>();
-    const auto xs = x.template field<S, F>();
-    detail::forEachTargetElement<F::placement>(backend, ys.lattice(),
-                                               [=](auto i) { ys(i) += a * xs(i); });
+    detail::axpyStorage(backend, y.template field<S, F>(), a, x.template field<S, F>());
   });
 }
 
 /// Host-side structural compatibility of two configurations for the Writes
-/// targets: lattice layout (local extents, owned origin, ghost width, rank,
-/// where the lattice exposes them) and slot counts of every target.
+/// targets:
+///  - the configurations' lattices have the same layout (sameLayout: geometry,
+///    discretization, local extents, owned region, ghost width, rank, faces);
+///  - every target's storage was allocated on a lattice of that same layout
+///    and has the same slot count.
 /// Backend allocation context is not comparable generically and is not checked.
 template <typename Writes, typename Config>
+  requires LayoutComparable<typename Config::lattice_type>
 bool sameStructure(const Config& a, const Config& b) {
-  bool same = true;
-  const auto& la = a.lattice();
-  const auto& lb = b.lattice();
-
-  if constexpr (requires { la.extents(); }) {
-    same = same && la.extents() == lb.extents();
-  }
-  if constexpr (requires { la.ownedBegin(); la.ghostWidth(); la.rank(); }) {
-    same = same && la.ownedBegin() == lb.ownedBegin() &&
-           la.ghostWidth() == lb.ghostWidth() && la.rank() == lb.rank();
-  }
-
+  bool same = a.lattice().sameLayout(b.lattice());
   forEachWriteTarget(Writes{}, [&]<typename S, typename F>() {
-    same = same && a.template field<S, F>().slots() == b.template field<S, F>().slots();
+    const auto& fa = a.template field<S, F>();
+    const auto& fb = b.template field<S, F>();
+    same = same && fa.slots() == fb.slots() &&
+           fa.lattice().sameLayout(fb.lattice()) &&
+           fa.lattice().sameLayout(a.lattice());
   });
   return same;
 }

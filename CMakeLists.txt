@@ -7,6 +7,14 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(KOSMIC_BUILD_TESTS "Build Kosmic tests" ON)
+option(KOSMIC_WITH_MPI "Build the MPI distributed backend" OFF)
+option(KOSMIC_WITH_KOKKOS "Build the Kokkos backend (CPU threads / GPU)" OFF)
+
+if(KOSMIC_WITH_KOKKOS)
+  # CUDA builds require Kokkos configured with Kokkos_ENABLE_CUDA_LAMBDA and
+  # Kokkos_ENABLE_CUDA_CONSTEXPR (std::array and constexpr helpers in kernels).
+  find_package(Kokkos REQUIRED)
+endif()
 
 add_subdirectory(src)
 

@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstddef>
+#include <stdexcept>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -27,6 +28,7 @@
 namespace kosmic::core::context {
 
 /// Memory whose buffers the host can dereference directly.
+/// Backends specialize this for their memory policies.
 template <typename M>
 struct HostAccessible : std::false_type {};
 
@@ -35,13 +37,14 @@ struct HostAccessible<execution::HostMemory> : std::true_type {};
 
 namespace detail {
 
-/// True if read I is the first read of its (sector, field) among reads that
-/// need synchronization (radius > 0, not HOMOGENEOUS).
+/// Reads that need ghost synchronization: non-zero footprint, not HOMOGENEOUS.
 template <typename R>
 inline constexpr bool needsSync =
     R::stencil::radius > 0 &&
     R::field::placement != lattice::LatticePlacement::HOMOGENEOUS;
 
+/// True if read I is the first read of its (sector, field) among reads that
+/// need synchronization.
 template <std::size_t I, typename... R>
 consteval bool isFirstSyncTarget() {
   using T = std::tuple_element_t<I, std::tuple<R...>>;
@@ -65,6 +68,12 @@ void forEachSyncTarget(law::ReadSet<R...>, Fn&& fn) {
      ...);
   }(std::index_sequence_for<R...>{});
 }
+
+/// Storage whose buffer can copy one value to the host (device memory).
+template <typename Storage>
+concept HostReadableBuffer = requires(const Storage& s) {
+  { s.buffer().readHost(std::size_t{0}) } -> std::convertible_to<typename Storage::valueType>;
+};
 
 } // namespace detail
 
@@ -100,12 +109,17 @@ public:
     }
   }
 
-  /// Host value of a HOMOGENEOUS field (its single slot).
+  /// Host value of a HOMOGENEOUS field (its single slot): direct read for
+  /// host-accessible memory, one-value copy through the buffer otherwise.
   template <typename Storage>
     requires(Storage::field::placement == lattice::LatticePlacement::HOMOGENEOUS &&
-             HostAccessible<typename B::memory>::value)
-  auto hostRead(const Storage& storage) const {
-    return storage(typename Storage::index{0});
+             (HostAccessible<typename B::memory>::value || detail::HostReadableBuffer<Storage>))
+  typename Storage::valueType hostRead(const Storage& storage) const {
+    if constexpr (HostAccessible<typename B::memory>::value) {
+      return storage(typename Storage::index{0});
+    } else {
+      return storage.buffer().readHost(0);
+    }
   }
 
 private:
