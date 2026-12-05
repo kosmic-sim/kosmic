@@ -110,6 +110,8 @@ tests/CMakeFiles/FieldConfiguration.dir/core/configuration/FieldConfiguration.cc
  /home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include/Kosmic/Theory/Sector.h \
  /home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include/Kosmic/Theory/Conjugate.h \
  /usr/include/c++/16/tuple /usr/include/c++/16/bits/uses_allocator.h \
+ /home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include/Kosmic/Configuration/WriteTargets.h \
+ /home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include/Kosmic/Law/DynamicalLaw.h \
  /home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include/Kosmic/Configuration/Traversal.h \
  /home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include/Kosmic/Execution/Serial.h \
  /usr/include/c++/16/memory /usr/include/c++/16/bits/allocator.h \

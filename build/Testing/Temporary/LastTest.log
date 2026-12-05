@@ -1,17 +1,17 @@
-Start testing: Dec 05 01:33 +0330
+Start testing: Dec 05 17:42 +0330
 ----------------------------------------------------------
 1/6 Testing: FieldCompilation
 1/6 Test: FieldCompilation
 Command: "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests/FieldCompilation"
 Directory: /home/kid-a/projects/ongoing/kosmic/kosmic/build/tests
-"FieldCompilation" start time: Dec 05 01:33 +0330
+"FieldCompilation" start time: Dec 05 17:42 +0330
 Output:
 ----------------------------------------------------------
 <end of output>
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"FieldCompilation" end time: Dec 05 01:33 +0330
+"FieldCompilation" end time: Dec 05 17:42 +0330
 "FieldCompilation" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -19,14 +19,14 @@ Test Passed.
 2/6 Test: HandleSemantics
 Command: "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests/HandleSemantics"
 Directory: /home/kid-a/projects/ongoing/kosmic/kosmic/build/tests
-"HandleSemantics" start time: Dec 05 01:33 +0330
+"HandleSemantics" start time: Dec 05 17:42 +0330
 Output:
 ----------------------------------------------------------
 <end of output>
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"HandleSemantics" end time: Dec 05 01:33 +0330
+"HandleSemantics" end time: Dec 05 17:42 +0330
 "HandleSemantics" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -34,14 +34,14 @@ Test Passed.
 3/6 Test: PipelineAliasing
 Command: "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests/PipelineAliasing"
 Directory: /home/kid-a/projects/ongoing/kosmic/kosmic/build/tests
-"PipelineAliasing" start time: Dec 05 01:33 +0330
+"PipelineAliasing" start time: Dec 05 17:42 +0330
 Output:
 ----------------------------------------------------------
 <end of output>
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"PipelineAliasing" end time: Dec 05 01:33 +0330
+"PipelineAliasing" end time: Dec 05 17:42 +0330
 "PipelineAliasing" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -49,14 +49,14 @@ Test Passed.
 4/6 Test: DecompositionAndLocalLattice
 Command: "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests/DecompositionAndLocalLattice"
 Directory: /home/kid-a/projects/ongoing/kosmic/kosmic/build/tests
-"DecompositionAndLocalLattice" start time: Dec 05 01:33 +0330
+"DecompositionAndLocalLattice" start time: Dec 05 17:42 +0330
 Output:
 ----------------------------------------------------------
 <end of output>
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"DecompositionAndLocalLattice" end time: Dec 05 01:33 +0330
+"DecompositionAndLocalLattice" end time: Dec 05 17:42 +0330
 "DecompositionAndLocalLattice" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -64,14 +64,14 @@ Test Passed.
 5/6 Test: FieldStorage
 Command: "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests/FieldStorage"
 Directory: /home/kid-a/projects/ongoing/kosmic/kosmic/build/tests
-"FieldStorage" start time: Dec 05 01:33 +0330
+"FieldStorage" start time: Dec 05 17:42 +0330
 Output:
 ----------------------------------------------------------
 <end of output>
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"FieldStorage" end time: Dec 05 01:33 +0330
+"FieldStorage" end time: Dec 05 17:42 +0330
 "FieldStorage" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -79,15 +79,15 @@ Test Passed.
 6/6 Test: FieldConfiguration
 Command: "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests/FieldConfiguration"
 Directory: /home/kid-a/projects/ongoing/kosmic/kosmic/build/tests
-"FieldConfiguration" start time: Dec 05 01:33 +0330
+"FieldConfiguration" start time: Dec 05 17:42 +0330
 Output:
 ----------------------------------------------------------
 <end of output>
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"FieldConfiguration" end time: Dec 05 01:33 +0330
+"FieldConfiguration" end time: Dec 05 17:42 +0330
 "FieldConfiguration" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Dec 05 01:33 +0330
+End testing: Dec 05 17:42 +0330

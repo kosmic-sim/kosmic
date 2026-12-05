@@ -2,7 +2,7 @@
 
 #include <Kosmic/Lattice/Placement.h>
 #include <Kosmic/Utils/FixedString.h>
-#include <Kosmic/Utils/Names.h>
+#include <Kosmic/Utils/FixedString.h>
 
 #include <array>
 #include <cstddef>

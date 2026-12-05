@@ -1,7 +1,7 @@
-FieldCompilation 4 0.000903061
-HandleSemantics 3 0.00118223
-PipelineAliasing 1 0.00370205
-DecompositionAndLocalLattice 1 0.00309555
-FieldStorage 1 0.00307984
-FieldConfiguration 1 0.00364425
+FieldCompilation 1 0.00140679
+HandleSemantics 1 0.00108071
+PipelineAliasing 1 0.00108996
+DecompositionAndLocalLattice 1 0.00131839
+FieldStorage 1 0.000998721
+FieldConfiguration 1 0.000992837
 ---

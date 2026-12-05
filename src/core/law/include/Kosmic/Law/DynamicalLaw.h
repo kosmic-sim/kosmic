@@ -226,15 +226,18 @@ struct ConcatWrites<WriteSet<A...>, WriteSet<B...>, Rest...> {
 };
 
 /// True if every element of a dependency set refers to one of Sectors.
+template <typename T, typename... Ts>
+inline constexpr bool isOneOf = (std::is_same_v<T, Ts> || ...);
+
 template <typename Set, typename... Sectors> struct SetReferencesOnly;
 
 template <typename... R, typename... Sectors>
 struct SetReferencesOnly<ReadSet<R...>, Sectors...>
-    : std::bool_constant<((std::is_same_v<typename R::sector, Sectors> || ...) && ...)> {};
+    : std::bool_constant<(isOneOf<typename R::sector, Sectors...> && ...)> {};
 
 template <typename... W, typename... Sectors>
 struct SetReferencesOnly<WriteSet<W...>, Sectors...>
-    : std::bool_constant<((std::is_same_v<typename W::sector, Sectors> || ...) && ...)> {};
+    : std::bool_constant<(isOneOf<typename W::sector, Sectors...> && ...)> {};
 
 } // namespace detail
 

@@ -9,28 +9,6 @@
 namespace kosmic::core::theory {
 
 
-namespace detail {
-
-template <FieldSetType Fields, ConjugateType... Pairs>
-consteval bool pairsInFieldSet(ConjugateSet<Pairs...>) {
-  return ((Fields::contains(Pairs::coordinate::name) &&
-  Fields::contains(Pairs::momentum::name)) && ...);
-}
-
-template <ConjugateType... Pairs>
-consteval bool pairsDisjoint(ConjugateSet<Pairs...>) {
-  constexpr std::string_view names[] = {Pairs::coordinate::name...,
-    Pairs::momentum::name...};
-  constexpr std::size_t n = 2 * sizeof...(Pairs);
-  for (std::size_t i = 0; i < n; ++i)
-    for (std::size_t j = i + 1; j < n; ++j)
-      if (names[i] == names[j]) return false;
-  return true;
-}
-
-template <> consteval bool pairsDisjoint(ConjugateSet<>) { return true; }
-
-} // namespace detail
 /// struct for sectors with no configurable parameter
 struct NoParameters {};
 

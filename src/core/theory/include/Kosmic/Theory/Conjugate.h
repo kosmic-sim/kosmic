@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Kosmic/Theory/Field.h>
-#include <Kosmic/Utils/Names.h>
+#include <Kosmic/Utils/FixedString.h>
 
 #include <array>
 #include <cstddef>

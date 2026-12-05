@@ -155,4 +155,31 @@ public:
   KOSMIC_FUNCTION GlobalCell cell(GlobalSite s) const { return GlobalCell{s.value}; }
   KOSMIC_FUNCTION GlobalSite cellSite(GlobalCell c) const { return GlobalSite{c.value}; }
 
-  KOSMIC_FUNCTION double coordinate(std::size_t axis, std::size_t i)
+  KOSMIC_FUNCTION double coordinate(std::size_t axis, std::size_t i) const {
+    return geometry_.domain().lower[axis] + static_cast<double>(i) * spacing_[axis];
+  }
+
+  KOSMIC_FUNCTION bool isBoundary(GlobalSite s, std::size_t axis, Side side) const {
+    const std::size_t coord = (s.value / stride_[axis]) % extents_[axis];
+    return side == Side::LOWER ? (coord == 0) : (coord + 1 == extents_[axis]);
+  }
+
+  KOSMIC_FUNCTION GlobalSite neighbour(GlobalSite s, std::size_t axis, Side side) const {
+    const std::size_t coord = (s.value / stride_[axis]) % extents_[axis];
+    const std::size_t n = extents_[axis];
+    const std::size_t next = (side == Side::LOWER) ? (coord == 0 ? n - 1 : coord - 1)
+                                                   : (coord + 1 == n ? 0 : coord + 1);
+    return GlobalSite{s.value + (next - coord) * stride_[axis]};
+  }
+
+private:
+  G geometry_;
+  Extents extents_{};
+  std::array<double, dimension> spacing_{};
+  std::array<std::size_t, dimension> stride_{};
+  std::size_t siteCount_ = 0;
+  std::size_t validLinkCount_ = 0;
+  std::size_t validCellCount_ = 0;
+};
+
+}  // namespace kosmic::core::lattice

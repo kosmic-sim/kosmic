@@ -3,7 +3,7 @@
 #include <Kosmic/Configuration/Clock.h>
 #include <Kosmic/Configuration/SectorStorage.h>
 #include <Kosmic/Configuration/WriteTargets.h>
-#include <Kosmic/Utils/Names.h>
+#include <Kosmic/Utils/FixedString.h>
 
 #include <array>
 #include <string_view>

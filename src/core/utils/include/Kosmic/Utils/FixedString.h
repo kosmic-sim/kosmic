@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <string_view>
 
@@ -23,6 +24,14 @@ template <std::size_t N, std::size_t M>
 constexpr bool operator==(const FixedString<N> &lhs,
                           const FixedString<M> &rhs) {
   return lhs.view() == rhs.view();
+}
+
+template <std::size_t N>
+constexpr bool allDistinct(const std::array<std::string_view, N> &names) {
+  for (std::size_t i = 0; i < N; ++i)
+    for (std::size_t j = i + 1; j < N; ++j)
+      if (names[i] == names[j]) return false;
+  return true;
 }
 
 } // namespace kosmic::core::utils

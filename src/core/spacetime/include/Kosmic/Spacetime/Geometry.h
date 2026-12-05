@@ -56,7 +56,7 @@ template <unsigned D> struct CoordinateDomain {
   /// Rejects non-finite bounds (NaN compares false and would pass silently).
   void validate() const {
     for (std::size_t i = 0; i < D; ++i) {
-      if (!utils::math::isFinite(lower[i]) || !utils::math::isFinite(upper[i]))
+      if (!kosmic::utils::math::isFinite(lower[i]) || !kosmic::utils::math::isFinite(upper[i]))
         throw std::invalid_argument("CoordinateDomain: bounds must be finite");
       if (!(upper[i] > lower[i]))
         throw std::invalid_argument(
@@ -131,7 +131,7 @@ minimumImage(const CoordinateDomain<D> &domain, const Position<D> &x,
     double delta = y[i] - x[i];
     if (domain.periodic[i]) {
       const double L = domain.length(i);
-      delta -= L * utils::math::round(delta / L);
+      delta -= L * kosmic::utils::math::round(delta / L);
     }
     d[i] = delta;
   }
@@ -148,7 +148,7 @@ wrapPeriodic(const CoordinateDomain<D> &domain, const Position<D> &x) {
       continue;
     const double L = domain.length(i);
     const double shifted = x[i] - domain.lower[i];
-    w[i] = domain.lower[i] + shifted - L * utils::math::floor(shifted / L);
+    w[i] = domain.lower[i] + shifted - L * kosmic::utils::math::floor(shifted / L);
   }
   return w;
 }

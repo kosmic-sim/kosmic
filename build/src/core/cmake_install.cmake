@@ -54,11 +54,6 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/execution/cmake_install.cmake")
-endif()
-
-if(NOT CMAKE_INSTALL_LOCAL_ONLY)
-  # Include the install script for the subdirectory.
   include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/spacetime/cmake_install.cmake")
 endif()
 
@@ -74,17 +69,47 @@ endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
+  include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/law/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
+  include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/execution/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
   include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/configuration/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
-  include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/constraint/cmake_install.cmake")
+  include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/operators/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
+  include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/context/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
+  include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/evolution/cmake_install.cmake")
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
   # Include the install script for the subdirectory.
   include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/stage/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
+  include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/simulation/cmake_install.cmake")
+endif()
+
+if(NOT CMAKE_INSTALL_LOCAL_ONLY)
+  # Include the install script for the subdirectory.
+  include("/home/kid-a/projects/ongoing/kosmic/kosmic/build/src/core/setup/cmake_install.cmake")
 endif()
 
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
