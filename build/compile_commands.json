@@ -1,9 +1,15 @@
 [
 {
   "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
-  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/FieldCompilation.dir/core/theory/FieldCompilation.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/theory/FieldCompilation.cc",
-  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/theory/FieldCompilation.cc",
-  "output": "tests/CMakeFiles/FieldCompilation.dir/core/theory/FieldCompilation.cc.o"
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/FixedStringAndNames.dir/core/utils/FixedStringAndNames.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/utils/FixedStringAndNames.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/utils/FixedStringAndNames.cc",
+  "output": "tests/CMakeFiles/FixedStringAndNames.dir/core/utils/FixedStringAndNames.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/CounterRNG.dir/core/utils/CounterRNG.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/utils/CounterRNG.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/utils/CounterRNG.cc",
+  "output": "tests/CMakeFiles/CounterRNG.dir/core/utils/CounterRNG.cc.o"
 },
 {
   "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
@@ -19,9 +25,51 @@
 },
 {
   "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/Geometry.dir/core/spacetime/Geometry.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/spacetime/Geometry.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/spacetime/Geometry.cc",
+  "output": "tests/CMakeFiles/Geometry.dir/core/spacetime/Geometry.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/UniformLattice.dir/core/lattice/UniformLattice.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/lattice/UniformLattice.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/lattice/UniformLattice.cc",
+  "output": "tests/CMakeFiles/UniformLattice.dir/core/lattice/UniformLattice.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/UniformDiscretizer.dir/core/lattice/UniformDiscretizer.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/lattice/UniformDiscretizer.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/lattice/UniformDiscretizer.cc",
+  "output": "tests/CMakeFiles/UniformDiscretizer.dir/core/lattice/UniformDiscretizer.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
   "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/DecompositionAndLocalLattice.dir/core/lattice/DecompositionAndLocalLattice.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/lattice/DecompositionAndLocalLattice.cc",
   "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/lattice/DecompositionAndLocalLattice.cc",
   "output": "tests/CMakeFiles/DecompositionAndLocalLattice.dir/core/lattice/DecompositionAndLocalLattice.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/FieldCompilation.dir/core/theory/FieldCompilation.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/theory/FieldCompilation.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/theory/FieldCompilation.cc",
+  "output": "tests/CMakeFiles/FieldCompilation.dir/core/theory/FieldCompilation.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/DuplicateFieldNames.dir/core/theory/compile_fail/DuplicateFieldNames.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/theory/compile_fail/DuplicateFieldNames.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/theory/compile_fail/DuplicateFieldNames.cc",
+  "output": "tests/CMakeFiles/DuplicateFieldNames.dir/core/theory/compile_fail/DuplicateFieldNames.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/GlobalFootprint.dir/core/law/GlobalFootprint.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/law/GlobalFootprint.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/law/GlobalFootprint.cc",
+  "output": "tests/CMakeFiles/GlobalFootprint.dir/core/law/GlobalFootprint.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/NestedGlobalFootprint.dir/core/law/compile_fail/NestedGlobalFootprint.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/law/compile_fail/NestedGlobalFootprint.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/law/compile_fail/NestedGlobalFootprint.cc",
+  "output": "tests/CMakeFiles/NestedGlobalFootprint.dir/core/law/compile_fail/NestedGlobalFootprint.cc.o"
 },
 {
   "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
@@ -34,5 +82,89 @@
   "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/FieldConfiguration.dir/core/configuration/FieldConfiguration.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/FieldConfiguration.cc",
   "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/FieldConfiguration.cc",
   "output": "tests/CMakeFiles/FieldConfiguration.dir/core/configuration/FieldConfiguration.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/HomogeneousStorage.dir/core/configuration/HomogeneousStorage.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/HomogeneousStorage.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/HomogeneousStorage.cc",
+  "output": "tests/CMakeFiles/HomogeneousStorage.dir/core/configuration/HomogeneousStorage.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/DuplicateSectorNames.dir/core/configuration/compile_fail/DuplicateSectorNames.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/compile_fail/DuplicateSectorNames.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/compile_fail/DuplicateSectorNames.cc",
+  "output": "tests/CMakeFiles/DuplicateSectorNames.dir/core/configuration/compile_fail/DuplicateSectorNames.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/FieldNotInSector.dir/core/configuration/compile_fail/FieldNotInSector.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/compile_fail/FieldNotInSector.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/configuration/compile_fail/FieldNotInSector.cc",
+  "output": "tests/CMakeFiles/FieldNotInSector.dir/core/configuration/compile_fail/FieldNotInSector.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/context/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/evolution/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/operators/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/SingleProcessContext.dir/core/context/SingleProcessContext.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/context/SingleProcessContext.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/context/SingleProcessContext.cc",
+  "output": "tests/CMakeFiles/SingleProcessContext.dir/core/context/SingleProcessContext.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/evolution/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/SplittingEvolver.dir/core/evolution/SplittingEvolver.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/evolution/SplittingEvolver.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/evolution/SplittingEvolver.cc",
+  "output": "tests/CMakeFiles/SplittingEvolver.dir/core/evolution/SplittingEvolver.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/evolution/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/RungeKuttaEvolver.dir/core/evolution/RungeKuttaEvolver.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/evolution/RungeKuttaEvolver.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/evolution/RungeKuttaEvolver.cc",
+  "output": "tests/CMakeFiles/RungeKuttaEvolver.dir/core/evolution/RungeKuttaEvolver.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/evolution/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/context/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/SelfConsistentBackground.dir/core/evolution/SelfConsistentBackground.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/evolution/SelfConsistentBackground.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/evolution/SelfConsistentBackground.cc",
+  "output": "tests/CMakeFiles/SelfConsistentBackground.dir/core/evolution/SelfConsistentBackground.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/evolution/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/SelfConsistentWithoutHostRead.dir/core/evolution/compile_fail/SelfConsistentWithoutHostRead.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/evolution/compile_fail/SelfConsistentWithoutHostRead.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/evolution/compile_fail/SelfConsistentWithoutHostRead.cc",
+  "output": "tests/CMakeFiles/SelfConsistentWithoutHostRead.dir/core/evolution/compile_fail/SelfConsistentWithoutHostRead.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/stage/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/StageExecutor.dir/core/stage/StageExecutor.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/stage/StageExecutor.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/stage/StageExecutor.cc",
+  "output": "tests/CMakeFiles/StageExecutor.dir/core/stage/StageExecutor.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/simulation/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/stage/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/Simulator.dir/core/simulation/Simulator.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/simulation/Simulator.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/simulation/Simulator.cc",
+  "output": "tests/CMakeFiles/Simulator.dir/core/simulation/Simulator.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/simulation/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/stage/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/MismatchedTransitionTypes.dir/core/simulation/compile_fail/MismatchedTransitionTypes.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/simulation/compile_fail/MismatchedTransitionTypes.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/simulation/compile_fail/MismatchedTransitionTypes.cc",
+  "output": "tests/CMakeFiles/MismatchedTransitionTypes.dir/core/simulation/compile_fail/MismatchedTransitionTypes.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/simulation/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/stage/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/RecorderTupleSizeMismatch.dir/core/simulation/compile_fail/RecorderTupleSizeMismatch.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/simulation/compile_fail/RecorderTupleSizeMismatch.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/simulation/compile_fail/RecorderTupleSizeMismatch.cc",
+  "output": "tests/CMakeFiles/RecorderTupleSizeMismatch.dir/core/simulation/compile_fail/RecorderTupleSizeMismatch.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/setup/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/simulation/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/stage/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/SimulationSetup.dir/core/setup/SimulationSetup.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/setup/SimulationSetup.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/setup/SimulationSetup.cc",
+  "output": "tests/CMakeFiles/SimulationSetup.dir/core/setup/SimulationSetup.cc.o"
+},
+{
+  "directory": "/home/kid-a/projects/ongoing/kosmic/kosmic/build/tests",
+  "command": "/usr/sbin/c++  -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/setup/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/simulation/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/lattice/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/spacetime/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/utils/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/strategy/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/stage/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/configuration/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/theory/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/law/include -I/home/kid-a/projects/ongoing/kosmic/kosmic/src/core/execution/include -O3 -DNDEBUG -std=c++20 -o CMakeFiles/MismatchedStage0Config.dir/core/setup/compile_fail/MismatchedStage0Config.cc.o -c /home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/setup/compile_fail/MismatchedStage0Config.cc",
+  "file": "/home/kid-a/projects/ongoing/kosmic/kosmic/tests/core/setup/compile_fail/MismatchedStage0Config.cc",
+  "output": "tests/CMakeFiles/MismatchedStage0Config.dir/core/setup/compile_fail/MismatchedStage0Config.cc.o"
 }
 ]

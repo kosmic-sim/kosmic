@@ -33,6 +33,20 @@ using SiteField = Field<"phi", LatticePlacement::SITE, double>;
 using LinkField = Field<"A", LatticePlacement::LINK, double>;
 using CellField = Field<"B", LatticePlacement::CELL, double>;
 
+// 7. Indexing local storage with a global index, or a SITE field with a link index, is rejected.
+template <typename Storage, typename Idx>
+concept IndexableWith = requires(const Storage& s, Idx i) { s(i); };
+
+using GlobalSiteStorage = FieldStorage<SiteField, Lat2D, SerialBackend>;
+using LocalSiteStorage = FieldStorage<SiteField, Local2D, SerialBackend>;
+
+static_assert(IndexableWith<GlobalSiteStorage, GlobalSite>);
+static_assert(!IndexableWith<GlobalSiteStorage, GlobalLink>);
+static_assert(!IndexableWith<GlobalSiteStorage, LocalSite>);
+static_assert(IndexableWith<LocalSiteStorage, LocalSite>);
+static_assert(!IndexableWith<LocalSiteStorage, GlobalSite>);
+static_assert(!IndexableWith<LocalSiteStorage, LocalLink>);
+
 int main() {
   CoordinateDomain<2> dom;
   dom.lower = {0.0, 0.0};
