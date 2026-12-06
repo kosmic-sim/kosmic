@@ -1,57 +1,63 @@
-# Kosmic — Unified Early-Universe Cosmology Simulation Platform
+# Kosmic
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C.svg)]()
-[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)]()
+A Type-Driven framework for lattice field theory and early-Universe cosmology simulations. Theories are declared at compile time via C++20 concepts (sectors, fields, conjugate pairs, and explicit read/write footprints) and executed portably across serial CPU, MPI, and Kokkos backends.
 
-**Kosmic** is a greenfield, Apache-2.0 ISO C++20 and Python 3.11+ computational laboratory for early-Universe cosmology. It unifies lattice field theory, topological defects, relativistic hydrodynamics & MHD, kinetic Boltzmann transport, 3+1 BSSN numerical relativity, gravitational-wave observables, and simulation-based inference (SBI) under one explicit coupled-system contract (`ADR-0006` / `ADR-0008`).
+## Architecture
 
-## Repository Layout
+- **`src/core/`** — Modular header-only C++20 substrate:
+  - `utils/` — `FixedString`, checked arithmetic, portable math, and counter-based `CounterRNG` (`philox4x32_10`)
+  - `execution/` — Execution, memory, and distribution policies (`SerialBackend`)
+  - `spacetime/` — `Spacetime<D, MetricSignature>` and `EuclideanGeometry` (periodic, slab, bounded)
+  - `lattice/` — `UniformLattice`, `UniformDiscretizer`, domain `Decomposition`, and `LocalLattice`
+  - `theory/` — Compile-time `Field`, `FieldSet`, `Conjugate`, `ConjugateSet`, and `Sector`
+  - `configuration/` — Handle-semantic `FieldStorage`, `FieldConfiguration`, `Clock`, and element/owned traversals
+  - `law/` — `DynamicalLaw`, `ReadSet`/`WriteSet`, `Global` collective footprints, `SeparableHamiltonianLaw`, `RateLaw`, `BackgroundLaw` (`MinkowskiBackground`, `AnalyticBackground`, `SelfConsistentBackground`), and `EnergyMomentum`
+  - `operators/` — Device-portable finite differences (`Laplacian2`, `Laplacian4`, `ForwardGradientSquared`) and `StencilGeometry`
+  - `context/` — Halo synchronization (`SingleProcessContext`, `NoSynchronization`) and boundary policies (`ZERO_GRADIENT`, `REFLECT_EVEN`, `REFLECT_ODD`, `DIRICHLET`)
+  - `evolution/` — Symplectic splitting (`LeapfrogEvolver`, `ForestRuth4Evolver`, `Yoshida4Evolver`) and Runge–Kutta (`ClassicRK4Evolver`, `SSPRK3Evolver`, `Heun2Evolver`, `LowStorageRK4Evolver`)
+  - `stage/`, `constraint/`, `strategy/`, `simulation/`, `setup/` — Multi-stage execution (`StageExecutor`, `Simulator`), scheduled constraint monitors, and declarative `SetupRequest` initialization
+- **`src/backends/`**
+  - `mpi/` — `MpiDistribution` and `DistributedContext` (`MpiSerialContext`) for multi-rank halo exchange and collective reductions
+  - `kokkos/` — Kokkos execution/memory backend and portability layer (CPU threads / GPU)
+- **`src/plugins/` & `src/apps/`** — Physics modules (`scalar`, `friedmann`, `abelian-higgs`) and end-to-end runnable demos (`scalar-demo`, `flrw-scalar-demo`, `abelian-higgs-demo`)
+- **`tests/`** — Unit and compile-fail test suites registered with CTest
 
-- `src/core/` — Frozen C++20 substrate: 3D uniform mesh, SoA `FieldView3D`, symplectic/spectral/IMEX integrators, Kokkos + MPI-3.1 backend, conservative Berger–Colella AMR, atomic SHA-256 `.kchk` checkpoints, and `ADR-0008` `CouplingGraph` + `UnifiedRunner`.
-- `src/physics/` — Early-Universe physics modules: real/complex/multi-field/curved-space scalars, inflation & Mukhanov–Sasaki, preheating & oscillons, axions & $\phi F\tilde{F}$, stochastic/Dirac/2PI quantum modules, ultralight DM & Horndeski/$f(R)$, Abelian-Higgs & $SU(2)$-Higgs gauge theories, cosmic-string geometry/VOS/hybrid defects, helical magnetogenesis, 3D CT relativistic resistive MHD, finite-$T$ $V_{\text{eff}}$ & $O(3)/O(4)$ bounces, 3D HLLC relativistic hydrodynamics, and Boltzmann kinetics/baryogenesis/neutrinos.
-- `src/relativity/` — 3+1 BSSN numerical relativity & apparent-horizon PBH collapse (`bssn/`), TT-projected GW spectra/UETCs/SIGW/chirality/detectors (`gravitational_waves/`), and primordial bispectrum + PTA/LISA/ET likelihoods (`observables/`).
-- `src/apps/cli/` — `kosmic` CLI (`doctor`, `init`, `validate`, `run`, `run-unified`, `list-sectors`, `inspect`, `reproduce`).
-- `python/` — `kosmic_py` package: fluent `Kosmic` / `Experiment` Python DSL, modular `Measurement` framework (lattice nodes, slices, strings, energy, constraints, custom `@measurement`), IBM-style vector `viz` module, `.kchk` reader, LHS/Sobol sweeps, active-learning SBI, Richardson UQ, and Jupyter notebooks.
-- `examples/` & `tutorials/` — 16 runnable C++20 examples, plotting scripts, and domain/platform tutorials.
-- `docs/` — Sphinx + ReadTheDocs documentation site (`.readthedocs.yaml`).
-- `papers/` — Flagship & Domain LaTeX manuscripts with figure scripts.
+## Requirements
 
-## Quickstart
+- C++20 compiler (GCC 12+, Clang 15+, or equivalent)
+- CMake $\ge 3.24$
+- Optional: MPI (`KOSMIC_WITH_MPI=ON`), Kokkos (`KOSMIC_WITH_KOKKOS=ON`)
+
+## Building & Running Tests
 
 ```bash
-./scripts/setup.sh
-./build/kosmic doctor
-./build/kosmic list-sectors
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+
 ```
 
-## Python Fluent DSL, Modular Measurements & Visualization
+To enable the MPI or Kokkos backends:
 
-```python
-from kosmic_py import (
-    Kosmic, Experiment, Prior,
-    LatticeNodeProbe, StringNetworkMeasurement, EnergyBudgetMeasurement, viz,
-)
-
-app = Kosmic(binary="./build/kosmic", backend="openmp")
-exp = (
-    Experiment("abelian-higgs-lisa")
-    .grid(64, 64, 64, Lx=32.0)
-    .add_sector("strings", "abelian_higgs", lambda_h=2.0, e_gauge=1.0)
-    .add_sector("plasma", "relativistic_mhd", sigma=25.0)
-    .couple("strings", "plasma")
-    .add_measurement(LatticeNodeProbe("nodes", "phi", nodes=[(4, 4, 4)]))
-    .add_measurement(StringNetworkMeasurement("strings", extract_loops=True))
-    .add_measurement(EnergyBudgetMeasurement("energy", check_conservation=True))
-    .observe("gw", kind="gw", detectors=["LISA_4yr", "PTA_15yr"])
-)
-app.validate(exp)
-```
-
-## Documentation
-
-Build the Sphinx documentation locally:
 ```bash
-pip install -r docs/requirements.txt
-sphinx-build -b html docs docs/_build/html
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DKOSMIC_WITH_MPI=ON
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+
 ```
+
+A strict IEEE-754 + ASan/UBSan preset is also provided in `CMakePresets.json`:
+
+```bash
+cmake --preset tier1-strict-asan
+cmake --build --preset tier1-strict-asan -j
+ctest --test-dir build/tier1-strict-asan --output-on-failure
+
+```
+
+## License
+
+Apache License 2.0 — see [LICENSE](https://www.google.com/search?q=LICENSE).
+
+```
+
