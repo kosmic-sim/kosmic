@@ -2,7 +2,7 @@
 #include <Kosmic/Setup/Initializer.h>
 #include <Kosmic/Setup/SimulationSetup.h>
 #else
-#include <Kosmic/Configuration/Initializer.h>
+#include <Kosmic/Setup/Initializer.h>
 #include <Kosmic/Configuration/SimulationSetup.h>
 #endif
 

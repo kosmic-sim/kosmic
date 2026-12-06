@@ -1,1 +1,0 @@
-/usr/sbin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/FieldConfiguration.dir/link.d CMakeFiles/FieldConfiguration.dir/core/configuration/FieldConfiguration.cc.o -o FieldConfiguration
