@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kosmic-platform"
+version = "0.3.0"
+description = "Unified Kosmic scientific computing platform: C++20 core/stdlib, native Python runtime, observables, detectors, observatories, statistics, and PyTorch SBI."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.11",
+    "h5py>=3.10",
+    "matplotlib>=3.6",
+    "torch>=2.0",
+]
+
+[project.scripts]
+kosmic = "kosmic_tools.cli:main"
+
+[tool.setuptools]
+package-dir = { "kosmic" = "python/kosmic", "kosmic_dsl" = "python/kosmic_dsl", "kodat" = "kodat/python/kodat", "kosmic_tools" = "tools/kosmic_tools" }
+
+[tool.setuptools.packages.find]
+where = ["python", "kodat/python", "tools"]
+include = ["kosmic*", "kosmic_dsl*", "kodat*", "kosmic_tools*"]

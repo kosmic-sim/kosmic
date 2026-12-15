@@ -1,0 +1,2 @@
+[console_scripts]
+kosmic = kosmic_tools.cli:main
