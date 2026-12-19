@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <cstdio>
 #include <span>
 #include <string>
@@ -87,12 +88,16 @@ public:
   void record(Context& /*ctx*/, const Config& config) {
     if (snapshotEvery_ > 0 && config.clock.step % snapshotEvery_ == 0) {
       writeSnapshot(config, formatStep(config.clock.step));
+      lastRecordedStep_ = config.clock.step;
     }
   }
 
   template <typename Context, typename Config>
   void recordFinal(Context& /*ctx*/, const Config& config) {
-    writeSnapshot(config, formatStep(config.clock.step));
+    if (!lastRecordedStep_ || *lastRecordedStep_ != config.clock.step) {
+      writeSnapshot(config, formatStep(config.clock.step));
+      lastRecordedStep_ = config.clock.step;
+    }
     file_.flush();
   }
 
@@ -146,6 +151,7 @@ private:
   std::string stagePath_;
   std::uint64_t snapshotEvery_ = 10;
   int compressionLevel_ = 4;
+  std::optional<std::uint64_t> lastRecordedStep_;
 };
 
 KodatRecorder(hdf5::KodatFile&, std::string, std::uint64_t = 10, int = 4) -> KodatRecorder<3>;

@@ -164,6 +164,9 @@ public:
     if (compressionLevel > 0) H5Pset_deflate(dcpl, static_cast<unsigned>(compressionLevel));
 
     const hid_t h5t = detail::nativeH5Type(info.type);
+    if (H5Lexists(grp, info.field.c_str(), H5P_DEFAULT) > 0) {
+      H5Ldelete(grp, info.field.c_str(), H5P_DEFAULT);
+    }
     const hid_t dset = H5Dcreate2(grp, info.field.c_str(), h5t, space, H5P_DEFAULT, dcpl, H5P_DEFAULT);
     if (dset < 0) {
       H5Pclose(dcpl);
