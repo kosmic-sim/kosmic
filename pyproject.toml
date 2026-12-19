@@ -89,7 +89,6 @@ KOSMIC_BUILD_STDLIB = "ON"
 KOSMIC_BUILD_KODAT = "ON"
 KOSMIC_BUILD_PYTHON_BINDINGS = "ON"
 KOSMIC_BUILD_TESTS = "OFF"
-KOSMIC_WITH_OPENMP = "ON"
 KOSMIC_WITH_HDF5 = "OFF"
 KOSMIC_INSTALL_CLI = "OFF"
 
@@ -101,7 +100,8 @@ test-command = "python -c \"import kosmic; assert kosmic.dsl and kosmic.kodat an
 [tool.cibuildwheel.linux]
 manylinux-x86_64-image = "manylinux_2_28"
 manylinux-aarch64-image = "manylinux_2_28"
+environment = { SKBUILD_CMAKE_DEFINE = "KOSMIC_WITH_OPENMP=ON" }
 
 [tool.cibuildwheel.macos]
 archs = ["arm64", "x86_64"]
-environment = { MACOSX_DEPLOYMENT_TARGET = "13.0", CMAKE_ARGS = "-DKOSMIC_WITH_OPENMP=OFF" }
+environment = { MACOSX_DEPLOYMENT_TARGET = "13.0", SKBUILD_CMAKE_DEFINE = "KOSMIC_WITH_OPENMP=OFF" }
