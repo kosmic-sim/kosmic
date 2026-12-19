@@ -349,15 +349,19 @@ class KodatFile:
     @classmethod
     def open(cls, path: str | Path, mode: str = "r") -> KodatFile:
         f = h5py.File(str(path), mode)
-        if mode != "w" and f.attrs.get("kodat/format") != "kodat-hdf5":
-            f.close()
-            raise ValueError(f"{path} is not a valid Kodat HDF5 container")
+        if mode != "w":
+            fmt = f.attrs.get("kodat/format")
+            if isinstance(fmt, (bytes, np.bytes_)):
+                fmt = fmt.decode("utf-8")
+            if fmt != "kodat-hdf5":
+                f.close()
+                raise ValueError(f"{path} is not a valid Kodat HDF5 container")
         return cls(f)
 
     @property
     def schema_version(self) -> str:
         v = self._h5.attrs.get("kodat/schema_version", "")
-        return v.decode("utf-8") if isinstance(v, bytes) else str(v)
+        return v.decode("utf-8") if isinstance(v, (bytes, np.bytes_)) else str(v)
 
     def create_experiment(self, exp_id: str, metadata: MetadataTree | None = None) -> ExperimentHandle:
         grp = self._h5.require_group("experiments").require_group(exp_id)
