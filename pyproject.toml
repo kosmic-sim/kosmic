@@ -94,14 +94,10 @@ KOSMIC_INSTALL_CLI = "OFF"
 
 [tool.cibuildwheel]
 build = ["cp310-*", "cp311-*", "cp312-*"]
-skip = ["*-win*", "*-musllinux*", "*-manylinux_i686"]
+skip = ["*-win*", "*-macosx*", "*-musllinux*", "*-manylinux_i686"]
 test-command = "python -c \"import kosmic; assert kosmic.dsl and kosmic.kodat and kosmic.tools\" && kosmic doctor"
 
 [tool.cibuildwheel.linux]
 manylinux-x86_64-image = "manylinux_2_28"
 manylinux-aarch64-image = "manylinux_2_28"
 environment = { SKBUILD_CMAKE_DEFINE = "KOSMIC_WITH_OPENMP=ON" }
-
-[tool.cibuildwheel.macos]
-archs = ["arm64", "x86_64"]
-environment = { MACOSX_DEPLOYMENT_TARGET = "13.0", SKBUILD_CMAKE_DEFINE = "KOSMIC_WITH_OPENMP=OFF" }

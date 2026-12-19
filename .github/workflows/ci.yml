@@ -22,11 +22,6 @@ jobs:
             mpi: "ON"
             hdf5: "ON"
             openmp: "ON"
-          - os: macos-15
-            backend: serial
-            mpi: "OFF"
-            hdf5: "OFF"
-            openmp: "OFF"
     steps:
       - uses: actions/checkout@v4
 
@@ -35,10 +30,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends             cmake ninja-build g++ libopenmpi-dev openmpi-bin             libhdf5-dev libfftw3-dev pkg-config
-
-      - name: Install macOS dependencies
-        if: runner.os == 'macOS'
-        run: brew install cmake ninja
 
       - name: Configure & build via install.sh
         run: |
