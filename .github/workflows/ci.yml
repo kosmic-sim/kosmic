@@ -22,7 +22,7 @@ jobs:
             mpi: "ON"
             hdf5: "ON"
             openmp: "ON"
-          - os: macos-14
+          - os: macos-15
             backend: serial
             mpi: "OFF"
             hdf5: "OFF"

@@ -91,7 +91,17 @@ if(KOSMIC_BUILD_PYTHON_BINDINGS)
   )
   if(SKBUILD)
     # In scikit-build-core wheels (wheel.install-dir = "kosmic/_prefix"), place _native
-    # directly inside site-packages/kosmic/_native/.
+    # directly inside site-packages/kosmic/_native/ and point its RPATH to _prefix/<libdir>
+    # so auditwheel (Linux) and delocate (macOS) resolve libkosmic cleanly.
+    if(APPLE)
+      set_target_properties(_native PROPERTIES
+        INSTALL_RPATH "@loader_path/../_prefix/${CMAKE_INSTALL_LIBDIR}"
+      )
+    elseif(UNIX)
+      set_target_properties(_native PROPERTIES
+        INSTALL_RPATH "$ORIGIN/../_prefix/${CMAKE_INSTALL_LIBDIR}"
+      )
+    endif()
     install(TARGETS _native
       LIBRARY DESTINATION "../_native"
     )
