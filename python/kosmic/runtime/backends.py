@@ -68,12 +68,15 @@ class Serial(Backend):
 class OpenMP(Backend):
     name = "openmp"
 
-    def __init__(self, num_threads: int | None = None) -> None:
+    def __init__(self, num_threads: int | None = None, *, threads: int | None = None) -> None:
         info = _native.build_info()
         max_t = int(info.get("openmp_max_threads", 1))
-        if num_threads is not None and num_threads < 1:
+        if num_threads is not None and threads is not None and num_threads != threads:
+            raise ValueError("Pass either num_threads or threads, not conflicting values")
+        req = threads if num_threads is None else num_threads
+        if req is not None and req < 1:
             raise ValueError("OpenMP num_threads must be >= 1")
-        self.num_threads = int(num_threads) if num_threads is not None else max_t
+        self.num_threads = int(req) if req is not None else max_t
 
     def capabilities(self) -> BackendCapabilities:
         info = _native.build_info()

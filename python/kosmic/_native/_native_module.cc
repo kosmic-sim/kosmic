@@ -341,7 +341,11 @@ static void destroy_ah_runner(PyObject* cap) {
 
 static PyObject* py_build_info(PyObject*, PyObject*) {
   PyObject* d = PyDict_New();
+#ifdef KOSMIC_WITH_OPENMP
   PyDict_SetItemString(d, "compiler", PyUnicode_FromString("g++ (C++20 + OpenMP)"));
+#else
+  PyDict_SetItemString(d, "compiler", PyUnicode_FromString("C++20 (Serial)"));
+#endif
   PyDict_SetItemString(d, "cpp_standard", PyLong_FromLong(__cplusplus));
   PyDict_SetItemString(d, "core_modules", PyLong_FromLong(15));
   PyDict_SetItemString(d, "stdlib_modules", PyLong_FromLong(13));
