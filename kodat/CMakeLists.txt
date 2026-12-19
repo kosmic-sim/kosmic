@@ -20,6 +20,12 @@ if(KODAT_BUILD_HDF5)
   endif()
 endif()
 
+if(KOSMIC_MONOREPO_INSTALL AND NOT TARGET kodat::hdf5)
+  install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/cpp/hdf5/include/
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  )
+endif()
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cpp/adapters/kosmic/CMakeLists.txt")
   add_subdirectory(cpp/adapters/kosmic)
 endif()

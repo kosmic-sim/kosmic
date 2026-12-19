@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(kosmic VERSION 2.0.0 LANGUAGES CXX)
+project(kosmic VERSION 2.0.1 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)

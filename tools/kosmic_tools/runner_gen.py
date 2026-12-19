@@ -303,6 +303,14 @@ def generate_cmakelists(
     for mod in (manifest.get("required_modules") or {}).get("stdlib", []):
         lines.append(f"target_link_libraries({plugin} PRIVATE {mod})")
     if use_hdf5:
-        lines.append(f"target_link_libraries({plugin} PRIVATE kodat::kosmic_adapter kodat::hdf5)")
+        lines += [
+            "if(TARGET kodat::hdf5)",
+            f"  target_link_libraries({plugin} PRIVATE kodat::kosmic_adapter kodat::hdf5)",
+            "else()",
+            "  find_package(HDF5 COMPONENTS C REQUIRED)",
+            f"  target_include_directories({plugin} PRIVATE ${{HDF5_INCLUDE_DIRS}})",
+            f"  target_link_libraries({plugin} PRIVATE kodat::kosmic_adapter ${{HDF5_LIBRARIES}})",
+            "endif()",
+        ]
     lines.append("")
     return "\n".join(lines)
