@@ -6,7 +6,7 @@ requires = [
 build-backend = "scikit_build_core.build"
 
 [project]
-name = "kosmic-platform"
+name = "kosmic"
 version = "2.0.0"
 description = "Unified Kosmic scientific computing platform: C++20 lattice field theory core/stdlib, multi-backend runtime, DSL codegen, KODAT I/O, and Python tooling."
 readme = "README.md"
@@ -104,4 +104,4 @@ manylinux-aarch64-image = "manylinux_2_28"
 
 [tool.cibuildwheel.macos]
 archs = ["arm64", "x86_64"]
-environment = { MACOSX_DEPLOYMENT_TARGET = "13.0" }
+environment = { MACOSX_DEPLOYMENT_TARGET = "13.0", CMAKE_ARGS = "-DKOSMIC_WITH_OPENMP=OFF" }

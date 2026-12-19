@@ -3,7 +3,9 @@
 #define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
 #include <numpy/arrayobject.h>
 
+#ifdef KOSMIC_WITH_OPENMP
 #include <Kosmic/Backends/OpenMP.h>
+#endif
 #include <Kosmic/Configuration/FieldConfiguration.h>
 #include <Kosmic/Configuration/Traversal.h>
 #include <Kosmic/Context/SingleProcessContext.h>
@@ -42,13 +44,23 @@ using namespace kosmic::core;
 using namespace kosmic::core::configuration;
 using namespace kosmic::core::lattice;
 using namespace kosmic::stdlib;
-using namespace kosmic::backends::openmp;
-
 using ST3 = theory::Spacetime<3, theory::MetricSignature::MOSTLY_PLUS>;
 using Geom3 = spacetime::EuclideanGeometry<ST3>;
 using Lat3 = UniformLattice<Geom3>;
+#ifdef KOSMIC_WITH_OPENMP
+using namespace kosmic::backends::openmp;
 using ActiveBackend3 = OpenMPBackend;
 using ActiveContext3 = OpenMPContext<3>;
+inline ActiveBackend3 makeActiveBackend(int numThreads) { return makeOpenMPBackend(numThreads); }
+inline int activeMaxThreads() { return OpenMPExecution::maxThreads(); }
+inline bool activeOpenMPEnabled() { return OpenMPExecution::enabled(); }
+#else
+using ActiveBackend3 = execution::SerialBackend;
+using ActiveContext3 = context::SerialContext<3>;
+inline ActiveBackend3 makeActiveBackend(int) { return execution::SerialBackend{}; }
+inline int activeMaxThreads() { return 1; }
+inline bool activeOpenMPEnabled() { return false; }
+#endif
 
 inline Lat3 makePeriodicBox3D(std::array<std::size_t, 3> extents, double boxLength) {
   spacetime::CoordinateDomain<3> dom{};
@@ -122,8 +134,8 @@ struct ScalarRunnerState {
 
   ScalarRunnerState(std::array<std::size_t, 3> ext, double boxLength, double m, double l,
                     double dt, std::uint64_t seed, double initAmp, int numThreads)
-      : ctx(makeOpenMPBackend(numThreads)),
-        cfg(makeOpenMPBackend(numThreads), makePeriodicBox3D(ext, boxLength),
+      : ctx(makeActiveBackend(numThreads)),
+        cfg(makeActiveBackend(numThreads), makePeriodicBox3D(ext, boxLength),
             Clock{.t = 0.0, .dt = dt, .a = 1.0, .aDot = 0.0, .step = 0}),
         mass(m),
         lam(l) {
@@ -217,8 +229,8 @@ struct AbelianHiggsRunnerState {
   AbelianHiggsRunnerState(std::array<std::size_t, 3> ext, double boxLength,
                           double g, double l, double v, double dt, double damp,
                           std::uint64_t seed, int numThreads)
-      : ctx(makeOpenMPBackend(numThreads)),
-        cfg(makeOpenMPBackend(numThreads), makePeriodicBox3D(ext, boxLength),
+      : ctx(makeActiveBackend(numThreads)),
+        cfg(makeActiveBackend(numThreads), makePeriodicBox3D(ext, boxLength),
             Clock{.t = 0.0, .dt = dt, .a = 1.0, .aDot = 0.0, .step = 0}),
         g_coupling(g),
         lam(l),
@@ -333,10 +345,10 @@ static PyObject* py_build_info(PyObject*, PyObject*) {
   PyDict_SetItemString(d, "cpp_standard", PyLong_FromLong(__cplusplus));
   PyDict_SetItemString(d, "core_modules", PyLong_FromLong(15));
   PyDict_SetItemString(d, "stdlib_modules", PyLong_FromLong(13));
-  PyDict_SetItemString(d, "openmp_max_threads", PyLong_FromLong(OpenMPExecution::maxThreads()));
+  PyDict_SetItemString(d, "openmp_max_threads", PyLong_FromLong(activeMaxThreads()));
   PyObject* backends = PyDict_New();
   PyDict_SetItemString(backends, "serial", Py_True);
-  PyDict_SetItemString(backends, "openmp", OpenMPExecution::enabled() ? Py_True : Py_False);
+  PyDict_SetItemString(backends, "openmp", activeOpenMPEnabled() ? Py_True : Py_False);
 #if defined(KOSMIC_WITH_CUDA)
   PyDict_SetItemString(backends, "cuda", Py_True);
 #else
