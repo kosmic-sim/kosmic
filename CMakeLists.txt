@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
-project(kosmic VERSION 2.0.1 LANGUAGES CXX)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" _kosmic_version_raw)
+string(STRIP "${_kosmic_version_raw}" KOSMIC_PROJECT_VERSION)
+project(kosmic VERSION ${KOSMIC_PROJECT_VERSION} LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)

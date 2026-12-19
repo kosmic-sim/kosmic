@@ -20,8 +20,16 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
-__version__ = "2.0.1"
+def _resolve_version() -> str:
+    try:
+        from importlib.metadata import version as _pkg_version
+        return _pkg_version("kosmic")
+    except Exception:
+        from pathlib import Path
+        vf = Path(__file__).resolve().parents[2] / "VERSION"
+        return vf.read_text(encoding="utf-8").strip() if vf.is_file() else "0.0.0+unknown"
 
+__version__ = _resolve_version()
 _SUBMODULES = {
     "_native",
     "backends",
