@@ -90,6 +90,9 @@ while test $i -le $argc
             set with_tests "OFF"
         case --pip-install
             set pip_install "ON"
+        case --cmake-arg
+            set -a EXTRA_CMAKE_ARGS $argv[2]
+            set argv $argv[3..-1]
         case -j --jobs
             set i (math $i + 1)
             set jobs $argv[$i]

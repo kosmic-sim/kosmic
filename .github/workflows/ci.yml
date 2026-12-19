@@ -43,7 +43,11 @@ jobs:
       - name: Configure & build via install.sh
         run: |
           chmod +x install.sh
-          ./install.sh             --build-dir build             --prefix build/install             --cmake-arg -DKOSMIC_BUILD_TESTS=ON             --cmake-arg -DKOSMIC_BUILD_PYTHON_BINDINGS=OFF             --cmake-arg -DKOSMIC_WITH_OPENMP=${{ matrix.openmp }}             --cmake-arg -DKOSMIC_WITH_MPI=${{ matrix.mpi }}             --cmake-arg -DKOSMIC_WITH_HDF5=${{ matrix.hdf5 }}
+          FLAGS=(--build-dir build --prefix build/install --with-tests --no-python)
+          if [ "${{ matrix.openmp }}" = "ON" ]; then FLAGS+=(--with-openmp); fi
+          if [ "${{ matrix.mpi }}" = "ON" ]; then FLAGS+=(--with-mpi); fi
+          if [ "${{ matrix.hdf5 }}" = "ON" ]; then FLAGS+=(--with-hdf5); else FLAGS+=(--no-hdf5); fi
+          ./install.sh "${FLAGS[@]}"
 
       - name: Run CTest
         run: ctest --test-dir build --output-on-failure

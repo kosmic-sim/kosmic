@@ -14,6 +14,7 @@ WITH_CUDA="OFF"
 WITH_KOKKOS="OFF"
 WITH_TESTS="OFF"
 PIP_INSTALL="OFF"
+EXTRA_CMAKE_ARGS=()
 JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 
 usage() {
@@ -65,6 +66,7 @@ while [[ $# -gt 0 ]]; do
     --with-tests)  WITH_TESTS="ON"; shift ;;
     --no-tests)    WITH_TESTS="OFF"; shift ;;
     --pip-install) PIP_INSTALL="ON"; shift ;;
+    --cmake-arg)   EXTRA_CMAKE_ARGS+=("$2"); shift 2 ;;
     -j|--jobs)     JOBS="$2"; shift 2 ;;
     -h|--help)     usage; exit 0 ;;
     *)

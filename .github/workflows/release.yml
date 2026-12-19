@@ -81,7 +81,9 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME:-${{ inputs.tag || 'dev' }}}"
           chmod +x install.sh
-          ./install.sh             --build-dir build             --prefix "dist/kosmic-${VERSION}-${{ matrix.platform }}"             --cmake-arg -DKOSMIC_BUILD_TESTS=OFF             --cmake-arg -DKOSMIC_BUILD_PYTHON_BINDINGS=OFF             --cmake-arg -DKOSMIC_WITH_OPENMP=${{ matrix.openmp }}
+          FLAGS=(--build-dir build --prefix "dist/kosmic-${VERSION}-${{ matrix.platform }}" --no-tests --no-python)
+          if [ "${{ matrix.openmp }}" = "ON" ]; then FLAGS+=(--with-openmp); fi
+          ./install.sh "${FLAGS[@]}"
           tar -C dist -czf "dist/kosmic-${VERSION}-${{ matrix.platform }}.tar.gz"             "kosmic-${VERSION}-${{ matrix.platform }}"
 
       - uses: actions/upload-artifact@v4
