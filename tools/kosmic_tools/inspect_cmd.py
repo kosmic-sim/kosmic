@@ -10,8 +10,8 @@ from .config import (
     find_project_root,
     load_global_config,
     load_project_config,
+    resolve_kosmic,
     resolve_project_python,
-    resolve_repos,
 )
 
 _INSPECT_HELPER = """\
@@ -102,14 +102,14 @@ def inspect_kodat(
     project_root = find_project_root()
     pcfg = load_project_config(project_root) if project_root else {}
     gcfg = load_global_config()
-    repos = resolve_repos(cli_overrides=cli_overrides, project_cfg=pcfg, global_cfg=gcfg)
+    inst = resolve_kosmic(cli_overrides=cli_overrides, project_cfg=pcfg, global_cfg=gcfg)
     py_bin = resolve_project_python(project_root, pcfg)
 
     env = os.environ.copy()
-    kodat_dir = repos.get("kodat")
-    if kodat_dir and (kodat_dir / "python").is_dir():
+    if inst.python_paths:
         existing = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = str(kodat_dir / "python") + (os.pathsep + existing if existing else "")
+        prefix_str = os.pathsep.join(str(p) for p in inst.python_paths)
+        env["PYTHONPATH"] = prefix_str + (os.pathsep + existing if existing else "")
 
     res = subprocess.run(
         [str(py_bin), "-c", _INSPECT_HELPER, str(path), "1" if gc else "0"],

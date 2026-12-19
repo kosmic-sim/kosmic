@@ -1,28 +1,107 @@
 [build-system]
-requires = ["setuptools>=68.0"]
-build-backend = "setuptools.build_meta"
+requires = [
+    "scikit-build-core>=0.9.0",
+    "numpy>=1.24",
+]
+build-backend = "scikit_build_core.build"
 
 [project]
 name = "kosmic-platform"
-version = "0.3.0"
-description = "Unified Kosmic scientific computing platform: C++20 core/stdlib, native Python runtime, observables, detectors, observatories, statistics, and PyTorch SBI."
+version = "2.0.0"
+description = "Unified Kosmic scientific computing platform: C++20 lattice field theory core/stdlib, multi-backend runtime, DSL codegen, KODAT I/O, and Python tooling."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = { text = "MIT" }
 requires-python = ">=3.10"
+keywords = [
+    "lattice-field-theory",
+    "cosmology",
+    "pde-solver",
+    "simulation",
+    "hpc",
+    "cpp20",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Physics",
+]
 dependencies = [
     "numpy>=1.24",
     "scipy>=1.11",
     "h5py>=3.10",
-    "matplotlib>=3.6",
-    "torch>=2.0",
 ]
+
+[project.optional-dependencies]
+viz = ["matplotlib>=3.6"]
+sbi = ["torch>=2.0"]
+all = ["matplotlib>=3.6", "torch>=2.0"]
 
 [project.scripts]
 kosmic = "kosmic_tools.cli:main"
 
-[tool.setuptools]
-package-dir = { "kosmic" = "python/kosmic", "kosmic_dsl" = "python/kosmic_dsl", "kodat" = "kodat/python/kodat", "kosmic_tools" = "tools/kosmic_tools" }
+[project.urls]
+Homepage = "https://github.com/kosmic-sim/kosmic"
+Repository = "https://github.com/kosmic-sim/kosmic"
+Issues = "https://github.com/kosmic-sim/kosmic/issues"
 
-[tool.setuptools.packages.find]
-where = ["python", "kodat/python", "tools"]
-include = ["kosmic*", "kosmic_dsl*", "kodat*", "kosmic_tools*"]
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+build-dir = "build/skbuild-{wheel_tag}"
+cmake.build-type = "Release"
+# Bundles C++20 headers, libkosmic, KosmicConfig.cmake, and kosmic.pc inside kosmic/_prefix/
+wheel.install-dir = "kosmic/_prefix"
+wheel.packages = [
+    "python/kosmic",
+    "python/kosmic_dsl",
+    "kodat/python/kodat",
+    "tools/kosmic_tools",
+]
+sdist.include = [
+    "CMakeLists.txt",
+    "cmake/**",
+    "cpp/**",
+    "kodat/**",
+    "python/**",
+    "tools/**",
+    "tests/**",
+    "install.sh",
+    "install.fish",
+    "CITATION.cff",
+    ".zenodo.json",
+    "README.md",
+]
+sdist.exclude = [
+    "**/__pycache__",
+    "**/*.pyc",
+    "build",
+    "dist",
+    "*.egg-info",
+]
+
+[tool.scikit-build.cmake.define]
+KOSMIC_BUILD_CORE = "ON"
+KOSMIC_BUILD_STDLIB = "ON"
+KOSMIC_BUILD_KODAT = "ON"
+KOSMIC_BUILD_PYTHON_BINDINGS = "ON"
+KOSMIC_BUILD_TESTS = "OFF"
+KOSMIC_WITH_OPENMP = "ON"
+KOSMIC_WITH_HDF5 = "OFF"
+KOSMIC_INSTALL_CLI = "OFF"
+
+[tool.cibuildwheel]
+build = ["cp310-*", "cp311-*", "cp312-*"]
+skip = ["*-win*", "*-musllinux*", "*-manylinux_i686"]
+test-command = "python -c \"import kosmic; assert kosmic.dsl and kosmic.kodat and kosmic.tools\" && kosmic doctor"
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+
+[tool.cibuildwheel.macos]
+archs = ["arm64", "x86_64"]
+environment = { MACOSX_DEPLOYMENT_TARGET = "13.0" }

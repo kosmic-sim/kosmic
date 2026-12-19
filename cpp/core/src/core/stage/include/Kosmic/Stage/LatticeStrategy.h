@@ -17,6 +17,7 @@ struct FixedLattice {
   using input = ConfigT;
   using output = ConfigT;
   static constexpr bool modifiesLattice = true;
+  static constexpr bool isNoOp = true;
 
   template <typename Context>
   void apply(Context&, ConfigT&) const {}

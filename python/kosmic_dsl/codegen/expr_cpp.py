@@ -27,9 +27,10 @@ def format_double(v: float) -> str:
 
 
 class CppExprEmitter:
-    def __init__(self, config_var: str = "config", lattice_var: str = "lat") -> None:
+    def __init__(self, config_var: str = "config", lattice_var: str = "lat", interior_operators: bool = False) -> None:
         self.config_var = config_var
         self.lattice_var = lattice_var
+        self.interior_operators = interior_operators
         self.bindings: list[tuple[str, str]] = []
         self._seen_bindings: dict[str, str] = {}
         self.used_fields: set[tuple[str, str]] = set()
@@ -88,7 +89,8 @@ class CppExprEmitter:
             s = self.emit(expr.site)
             if expr.axis is not None:
                 return f"kosmic::core::operators::{expr.op_name}::apply({self.lattice_var}, sgeom, {fv}, {s}, {expr.axis}u)"
-            return f"kosmic::core::operators::{expr.op_name}::apply({self.lattice_var}, sgeom, {fv}, {s})"
+            fn = "applyInterior" if (self.interior_operators and expr.op_name in ("Laplacian2", "Laplacian4")) else "apply"
+            return f"kosmic::core::operators::{expr.op_name}::{fn}({self.lattice_var}, sgeom, {fv}, {s})"
         if isinstance(expr, CounterRngUniform):
             self.uses_rng = True
             idx = self.emit(expr.index)
@@ -112,6 +114,25 @@ class CppExprEmitter:
         if isinstance(expr, LogicalNot): return f"(!{self.emit(expr.operand)})"
         if isinstance(expr, Select): return f"({self.emit(expr.cond)} ? {self.emit(expr.when_true)} : {self.emit(expr.when_false)})"
         if isinstance(expr, MathCall):
+            if expr.func == "pow" and len(expr.args) == 2 and isinstance(expr.args[1], Const):
+                exp_val = float(expr.args[1].value)
+                base_cpp = self.emit(expr.args[0])
+                if exp_val == 0.0:
+                    return "1.0"
+                if exp_val == 1.0:
+                    return f"({base_cpp})"
+                if exp_val == 2.0:
+                    return f"(KOSMIC_LAMBDA(double _x) {{ return _x * _x; }}({base_cpp}))"
+                if exp_val == 3.0:
+                    return f"(KOSMIC_LAMBDA(double _x) {{ return _x * _x * _x; }}({base_cpp}))"
+                if exp_val == 4.0:
+                    return f"(KOSMIC_LAMBDA(double _x) {{ const double _x2 = _x * _x; return _x2 * _x2; }}({base_cpp}))"
+                if exp_val == 0.5:
+                    return f"std::sqrt({base_cpp})"
+                if exp_val == -1.0:
+                    return f"(1.0 / ({base_cpp}))"
+                if exp_val == -2.0:
+                    return f"(KOSMIC_LAMBDA(double _x) {{ return 1.0 / (_x * _x); }}({base_cpp}))"
             return f"std::{expr.func}({', '.join(self.emit(a) for a in expr.args)})"
         if isinstance(expr, LetBinding):
             if expr.name not in self._seen_bindings:
@@ -120,7 +141,7 @@ class CppExprEmitter:
                 self.bindings.append((expr.name, val_cpp))
             return expr.name
         if isinstance(expr, SumOverOwned):
-            sub = CppExprEmitter(config_var=self.config_var, lattice_var=self.lattice_var)
+            sub = CppExprEmitter(config_var=self.config_var, lattice_var=self.lattice_var, interior_operators=self.interior_operators)
             body_cpp = sub.emit(expr.body)
             self.used_fields |= sub.used_fields
             self.used_params |= sub.used_params

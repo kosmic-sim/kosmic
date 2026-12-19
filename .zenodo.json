@@ -1,0 +1,28 @@
+{
+  "title": "Kosmic: Unified C++20/Python Lattice Field Theory Simulation Platform",
+  "upload_type": "software",
+  "description": "Kosmic is a modular C++20 and Python simulation platform for classical and cosmological lattice field theory, featuring multi-backend execution (Serial, OpenMP, MPI, CUDA, Kokkos), a declarative Python DSL with C++20 code generation, unified KODAT HDF5 storage, and spectral/topological diagnostics.",
+  "creators": [
+    {
+      "name": "Kosmic Contributors"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": [
+    "lattice field theory",
+    "cosmology",
+    "early universe",
+    "C++20",
+    "HPC",
+    "scientific computing"
+  ],
+  "related_identifiers": [
+    {
+      "scheme": "url",
+      "identifier": "https://github.com/kosmic-sim/kosmic",
+      "relation": "isSupplementTo",
+      "resource_type": "software"
+    }
+  ]
+}

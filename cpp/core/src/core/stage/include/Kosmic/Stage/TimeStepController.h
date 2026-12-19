@@ -20,6 +20,7 @@ concept TimestepController = requires(T& controller, Context& ctx, Config& confi
 
 /// Constant time step.
 struct FixedTimestep {
+  static constexpr bool isFixed = true;
   double dt = 0.0;
 
   explicit FixedTimestep(double step) : dt(step) {

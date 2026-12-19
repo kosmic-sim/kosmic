@@ -148,18 +148,34 @@ struct ScalarRunnerState {
     const double l = lam;
     gw::PassiveGwEvolutionStrategy<ScalarGwConfig, GwSec, GwUF, GwPiF, ScalarSec, PhiF> gw_ev(gw_prefactor, 0.0);
 
+    if (n_steps == 0) return;
+    // Fused Leapfrog (DKD): half-drift once at start, full drift (dt) between kicks,
+    // half-drift once at end — saves one full 3D memory sweep + OpenMP barrier per step.
+    forEachElement<LatticePlacement::SITE>(ctx.backend(), lat, [&](GlobalSite s) {
+      phi(s) += 0.5 * dt * pi(s);
+    });
     for (std::size_t n = 0; n < n_steps; ++n) {
-      forEachElement<LatticePlacement::SITE>(ctx.backend(), lat, [&](GlobalSite s) {
-        phi(s) += 0.5 * dt * pi(s);
-      });
-      forEachElement<LatticePlacement::SITE>(ctx.backend(), lat, [&](GlobalSite s) {
-        const double p = phi(s);
-        const double lap = kosmic::core::operators::Laplacian2::apply(lat, sg, phi, s);
-        pi(s) += dt * (lap - m2 * p - l * p * p * p);
-      });
-      forEachElement<LatticePlacement::SITE>(ctx.backend(), lat, [&](GlobalSite s) {
-        phi(s) += 0.5 * dt * pi(s);
-      });
+      forEachSiteSplit<1>(
+          ctx.backend(), lat,
+          [&](GlobalSite s) {
+            const double p = phi(s);
+            const double lap = kosmic::core::operators::Laplacian2::applyInterior(lat, sg, phi, s);
+            pi(s) += dt * (lap - m2 * p - l * p * p * p);
+          },
+          [&](GlobalSite s) {
+            const double p = phi(s);
+            const double lap = kosmic::core::operators::Laplacian2::apply(lat, sg, phi, s);
+            pi(s) += dt * (lap - m2 * p - l * p * p * p);
+          });
+      if (n + 1 < n_steps) {
+        forEachElement<LatticePlacement::SITE>(ctx.backend(), lat, [&](GlobalSite s) {
+          phi(s) += dt * pi(s);
+        });
+      } else {
+        forEachElement<LatticePlacement::SITE>(ctx.backend(), lat, [&](GlobalSite s) {
+          phi(s) += 0.5 * dt * pi(s);
+        });
+      }
       gw_ev.step(ctx, cfg, dt);
       cfg.clock.t += dt;
       ++cfg.clock.step;

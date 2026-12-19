@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.24)
 project(kosmic VERSION 2.0.0 LANGUAGES CXX)
 
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -16,6 +19,14 @@ option(KOSMIC_WITH_OPENMP           "Enable OpenMP CPU parallel backend"        
 option(KOSMIC_WITH_CUDA             "Enable CUDA GPU backend"                          OFF)
 option(KOSMIC_WITH_KOKKOS           "Enable Kokkos portable backend"                   OFF)
 option(KOSMIC_WITH_MPI              "Enable MPI distributed backend"                   OFF)
+option(KOSMIC_INSTALL_CLI           "Install the kosmic CLI binary and Python runtime" ON)
+
+set(KOSMIC_MONOREPO_INSTALL ON)
+
+# Place build-tree outputs in a clean layout mirroring the install prefix.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_BINDIR}")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_LIBDIR}")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_LIBDIR}")
 
 if(KOSMIC_WITH_CUDA)
   enable_language(CUDA)
@@ -37,6 +48,7 @@ endif()
 # Register remaining opt-in backends
 add_library(kosmic_backends INTERFACE)
 add_library(Kosmic::Backends ALIAS kosmic_backends)
+set_target_properties(kosmic_backends PROPERTIES EXPORT_NAME Backends)
 if(KOSMIC_WITH_OPENMP)
   add_subdirectory(cpp/backends/openmp)
   target_link_libraries(kosmic_backends INTERFACE Kosmic::Backends::OpenMP)
@@ -52,16 +64,21 @@ if(KOSMIC_WITH_MPI)
   add_subdirectory(cpp/backends/mpi)
   target_link_libraries(kosmic_backends INTERFACE Kosmic::Backends::MPI)
 endif()
+install(TARGETS kosmic_backends EXPORT KosmicTargets)
 
 if(KOSMIC_BUILD_STDLIB)
   set(KOSMIC_STDLIB_BUILD_TESTS ${KOSMIC_BUILD_TESTS} CACHE BOOL "" FORCE)
   add_subdirectory(cpp/stdlib)
 endif()
 
+set(KOSMIC_HDF5_FOUND OFF)
 if(KOSMIC_BUILD_KODAT)
   set(KODAT_BUILD_HDF5 ${KOSMIC_WITH_HDF5} CACHE BOOL "" FORCE)
   set(KODAT_BUILD_TESTS ${KOSMIC_BUILD_TESTS} CACHE BOOL "" FORCE)
   add_subdirectory(kodat)
+  if(TARGET kodat::hdf5)
+    set(KOSMIC_HDF5_FOUND ON)
+  endif()
 endif()
 
 if(KOSMIC_BUILD_PYTHON_BINDINGS)
@@ -69,4 +86,77 @@ if(KOSMIC_BUILD_PYTHON_BINDINGS)
   Python_add_library(_native MODULE python/kosmic/_native/_native_module.cc WITH_SOABI)
   target_link_libraries(_native PRIVATE Kosmic::Core Kosmic::Stdlib Kosmic::Backends Python::NumPy)
   target_compile_options(_native PRIVATE -O2 -fno-fast-math -ffp-contract=off)
+  set_target_properties(_native PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_LIBDIR}/kosmic/python/kosmic/_native"
+  )
+  if(SKBUILD)
+    # In scikit-build-core wheels (wheel.install-dir = "kosmic/_prefix"), place _native
+    # directly inside site-packages/kosmic/_native/.
+    install(TARGETS _native
+      LIBRARY DESTINATION "../_native"
+    )
+  else()
+    install(TARGETS _native
+      LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/kosmic/python/kosmic/_native"
+    )
+  endif()
 endif()
+
+# ─── Unified CLI binary & Python packages ───────────────────────────────────
+if(KOSMIC_INSTALL_CLI AND NOT SKBUILD)
+  configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/kosmic-cli.in"
+    "${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_BINDIR}/kosmic"
+    @ONLY
+  )
+  file(CHMOD "${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_BINDIR}/kosmic"
+    PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+                GROUP_READ GROUP_EXECUTE
+                WORLD_READ WORLD_EXECUTE
+  )
+  install(PROGRAMS "${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_BINDIR}/kosmic"
+    DESTINATION "${CMAKE_INSTALL_BINDIR}"
+  )
+  install(DIRECTORY
+      "${CMAKE_CURRENT_SOURCE_DIR}/tools/kosmic_tools"
+      "${CMAKE_CURRENT_SOURCE_DIR}/python/kosmic"
+      "${CMAKE_CURRENT_SOURCE_DIR}/python/kosmic_dsl"
+      "${CMAKE_CURRENT_SOURCE_DIR}/kodat/python/kodat"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/kosmic/python"
+    PATTERN "__pycache__" EXCLUDE
+    PATTERN "*.pyc" EXCLUDE
+    PATTERN "*.pyo" EXCLUDE
+  )
+endif()
+
+# ─── CMake package config & pkg-config exports ──────────────────────────────
+install(EXPORT KosmicTargets
+  FILE KosmicTargets.cmake
+  NAMESPACE Kosmic::
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/kosmic"
+)
+
+configure_package_config_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/KosmicConfig.cmake.in"
+  "${CMAKE_BINARY_DIR}/KosmicConfig.cmake"
+  INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/kosmic"
+)
+write_basic_package_version_file(
+  "${CMAKE_BINARY_DIR}/KosmicConfigVersion.cmake"
+  VERSION ${PROJECT_VERSION}
+  COMPATIBILITY SameMajorVersion
+)
+install(FILES
+    "${CMAKE_BINARY_DIR}/KosmicConfig.cmake"
+    "${CMAKE_BINARY_DIR}/KosmicConfigVersion.cmake"
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/kosmic"
+)
+
+configure_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/kosmic.pc.in"
+  "${CMAKE_BINARY_DIR}/kosmic.pc"
+  @ONLY
+)
+install(FILES "${CMAKE_BINARY_DIR}/kosmic.pc"
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig"
+)

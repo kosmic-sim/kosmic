@@ -14,3 +14,11 @@ target_link_libraries(kosmic_backend_mpi INTERFACE
 )
 target_compile_definitions(kosmic_backend_mpi INTERFACE KOSMIC_WITH_MPI=1)
 target_compile_features(kosmic_backend_mpi INTERFACE cxx_std_20)
+
+if(KOSMIC_MONOREPO_INSTALL)
+  set_target_properties(kosmic_backend_mpi PROPERTIES EXPORT_NAME backend_mpi)
+  install(TARGETS kosmic_backend_mpi EXPORT KosmicTargets)
+  install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  )
+endif()

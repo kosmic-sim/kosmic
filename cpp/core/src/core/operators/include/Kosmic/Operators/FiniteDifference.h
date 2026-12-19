@@ -9,19 +9,6 @@
 #include <cstddef>
 
 /// Finite-difference operators on SITE fields of structured lattices.
-///
-/// Each operator declares the read footprint it uses (`footprint`), so laws
-/// write Reads<S, F, Operator::footprint> and the declaration cannot drift
-/// from the stencil. All operators are device-callable and take:
-///   l : the storage's lattice (LocalLattice or global UniformLattice),
-///   g : StencilGeometry built on the host,
-///   f : field storage handle,
-///   s : site index of the storage's index space.
-///
-/// Preconditions (unchecked): on a LocalLattice, s is an owned site and the
-/// ghost width is at least the footprint radius, with ghosts synchronized;
-/// on a global lattice, no stencil point crosses a bounded boundary.
-/// Value types must support +, - and multiplication by double.
 namespace kosmic::core::operators {
 
 namespace detail {
@@ -35,6 +22,11 @@ KOSMIC_FUNCTION I step(const L& l, I s, std::size_t a, lattice::Side side, unsig
 
 template <typename Storage>
 inline constexpr bool isSiteStorage = Storage::field::placement == lattice::LatticePlacement::SITE;
+
+template <typename L>
+concept HasUncheckedStride = requires(const L& l, std::size_t a) {
+  { l.stride(a) } -> std::convertible_to<std::size_t>;
+};
 
 } // namespace detail
 
@@ -90,6 +82,29 @@ struct Laplacian2 {
     return sum;
   }
 
+  /// Division-free, branchless interior Laplacian for sites at least 1 cell
+  /// away from every boundary. Bit-identical to apply() on interior sites.
+  template <typename L, unsigned D, typename Storage>
+  KOSMIC_FUNCTION static auto applyInterior(const L& l, const StencilGeometry<D>& g, const Storage& f,
+                                            typename Storage::index s) {
+    static_assert(detail::isSiteStorage<Storage>, "Laplacian2: SITE fields only");
+    if constexpr (detail::HasUncheckedStride<L>) {
+      using I = typename Storage::index;
+      const auto center = f(s);
+      const std::size_t st0 = l.stride(0);
+      auto sum = g.inverseSpacingSquared[0] *
+                 (f(I{s.value + st0}) + f(I{s.value - st0}) - 2.0 * center);
+      for (std::size_t a = 1; a < D; ++a) {
+        const std::size_t st = l.stride(a);
+        sum = sum + g.inverseSpacingSquared[a] *
+                        (f(I{s.value + st}) + f(I{s.value - st}) - 2.0 * center);
+      }
+      return sum;
+    } else {
+      return apply(l, g, f, s);
+    }
+  }
+
 private:
   template <typename L, unsigned D, typename Storage, typename V>
   KOSMIC_FUNCTION static auto term(const L& l, const StencilGeometry<D>& g, const Storage& f,
@@ -113,6 +128,33 @@ struct Laplacian4 {
     auto sum = term(l, g, f, s, center, 0);
     for (std::size_t a = 1; a < D; ++a) sum = sum + term(l, g, f, s, center, a);
     return sum;
+  }
+
+  /// Division-free, branchless interior 4th-order Laplacian for sites at least
+  /// 2 cells away from every boundary.
+  template <typename L, unsigned D, typename Storage>
+  KOSMIC_FUNCTION static auto applyInterior(const L& l, const StencilGeometry<D>& g, const Storage& f,
+                                            typename Storage::index s) {
+    static_assert(detail::isSiteStorage<Storage>, "Laplacian4: SITE fields only");
+    if constexpr (detail::HasUncheckedStride<L>) {
+      using I = typename Storage::index;
+      const auto center = f(s);
+      auto termFast = [&](std::size_t a) {
+        const std::size_t st = l.stride(a);
+        const std::size_t st2 = 2 * st;
+        const auto p1 = f(I{s.value + st});
+        const auto p2 = f(I{s.value + st2});
+        const auto m1 = f(I{s.value - st});
+        const auto m2 = f(I{s.value - st2});
+        return (g.inverseSpacingSquared[a] / 12.0) *
+               (16.0 * (p1 + m1) - (p2 + m2) - 30.0 * center);
+      };
+      auto sum = termFast(0);
+      for (std::size_t a = 1; a < D; ++a) sum = sum + termFast(a);
+      return sum;
+    } else {
+      return apply(l, g, f, s);
+    }
   }
 
 private:

@@ -10,13 +10,14 @@ from pathlib import Path
 from typing import Any
 
 from .config import (
+    KosmicInstallation,
     find_project_root,
     load_global_config,
     load_project_config,
+    resolve_kosmic,
     resolve_project_python,
-    resolve_repos,
 )
-from .runner_gen import generate_cmakelists, generate_runner_cpp
+from .runner_gen import generate_cmakelists, generate_runner_cpp, normalize_backend
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,7 @@ class BuildResult:
     manifest: dict[str, Any]
     cached: bool
     use_hdf5: bool
+    backend: str = "serial"
 
 
 def _sha256_tree(plugin_dir: Path, extra_salt: dict[str, Any]) -> str:
@@ -50,7 +52,7 @@ def _lower_python_dsl(
     py_file: Path,
     gen_root: Path,
     py_bin: Path,
-    kosmic_python_dir: Path | None,
+    python_paths: tuple[Path, ...],
 ) -> Path:
     gen_root.mkdir(parents=True, exist_ok=True)
     script = (
@@ -69,9 +71,10 @@ def _lower_python_dsl(
         "print(str(out_dir))\n"
     )
     env = os.environ.copy()
-    if kosmic_python_dir:
+    if python_paths:
         existing = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = str(kosmic_python_dir) + (os.pathsep + existing if existing else "")
+        prefix_str = os.pathsep.join(str(p) for p in python_paths)
+        env["PYTHONPATH"] = prefix_str + (os.pathsep + existing if existing else "")
     res = subprocess.run([str(py_bin), "-c", script, str(py_file), str(gen_root)], env=env, capture_output=True, text=True)
     if res.returncode != 0:
         raise RuntimeError(f"DSL lowering failed for {py_file}:\n{res.stderr}\n{res.stdout}")
@@ -91,19 +94,26 @@ def _pkg_config_flags(pkg: str) -> tuple[list[str], list[str]] | None:
 
 def _collect_include_dirs(
     plugin_dir: Path,
-    core_dir: Path,
-    stdlib_dir: Path | None,
-    kodat_dir: Path | None,
+    inst: KosmicInstallation,
     use_hdf5: bool,
+    backend: str,
 ) -> list[Path]:
     incs: list[Path] = [plugin_dir / "include"]
-    incs.extend(sorted((core_dir / "src/core").glob("*/include")))
-    if stdlib_dir and stdlib_dir.is_dir():
-        incs.extend(sorted(stdlib_dir.glob("*/include")))
-    if use_hdf5 and kodat_dir:
-        incs.append(kodat_dir / "cpp/schema/include")
-        incs.append(kodat_dir / "cpp/hdf5/include")
-        incs.append(kodat_dir / "cpp/adapters/kosmic/include")
+    if inst.include_dir and inst.include_dir.is_dir():
+        incs.append(inst.include_dir)
+    else:
+        if inst.core_dir and (inst.core_dir / "src/core").is_dir():
+            incs.extend(sorted((inst.core_dir / "src/core").glob("*/include")))
+        if inst.stdlib_dir and inst.stdlib_dir.is_dir():
+            incs.extend(sorted(inst.stdlib_dir.glob("*/include")))
+        if backend != "serial" and inst.monorepo_root:
+            b_inc = inst.monorepo_root / "cpp" / "backends" / backend / "include"
+            if b_inc.is_dir():
+                incs.append(b_inc)
+        if use_hdf5 and inst.kodat_dir:
+            incs.append(inst.kodat_dir / "cpp/schema/include")
+            incs.append(inst.kodat_dir / "cpp/hdf5/include")
+            incs.append(inst.kodat_dir / "cpp/adapters/kosmic/include")
     return [p for p in incs if p.is_dir()]
 
 
@@ -114,25 +124,28 @@ def build_target(
     no_hdf5: bool = False,
     debug: bool = False,
     direct: bool = False,
+    backend: str | None = None,
     cli_overrides: dict[str, str | None] | None = None,
 ) -> BuildResult:
     project_root = find_project_root()
     pcfg = load_project_config(project_root) if project_root else {}
     gcfg = load_global_config()
-    repos = resolve_repos(cli_overrides=cli_overrides, project_cfg=pcfg, global_cfg=gcfg)
+    inst = resolve_kosmic(cli_overrides=cli_overrides, project_cfg=pcfg, global_cfg=gcfg)
 
-    core_dir = repos.get("kosmic_core")
-    if not core_dir or not (core_dir / "src/core").is_dir():
+    resolved_backend = normalize_backend(backend or (pcfg.get("simulation") or {}).get("backend", "serial"))
+
+    if not inst.is_valid:
         raise FileNotFoundError(
-            "kosmic-core directory not found. Set KOSMIC_CORE_DIR or run `kosmic config set repos.kosmic_core <path>`."
+            "Kosmic installation or monorepo root not found. "
+            "Run `./install.sh` (or `./install.fish`), set KOSMIC_PREFIX / KOSMIC_ROOT, "
+            "or run `kosmic config set kosmic.prefix <path>` / `kosmic config set kosmic.root <path>`."
         )
 
     use_hdf5 = not no_hdf5
-    kodat_dir = repos.get("kodat")
-    if use_hdf5 and (not kodat_dir or not (kodat_dir / "cpp/hdf5").is_dir()):
+    if use_hdf5 and not inst.has_hdf5_headers():
         raise FileNotFoundError(
-            "kodat directory not found (required unless --no-hdf5 is passed). "
-            "Set KODAT_DIR or run `kosmic config set repos.kodat <path>`."
+            "Kodat HDF5 headers not found in the active Kosmic installation (required unless --no-hdf5 is passed). "
+            "Rebuild with HDF5 enabled or pass --no-hdf5."
         )
 
     work_root = project_root or Path.cwd().resolve()
@@ -148,7 +161,7 @@ def build_target(
 
     if target_path.is_file() and target_path.suffix == ".py":
         py_bin = resolve_project_python(project_root, pcfg)
-        plugin_dir = _lower_python_dsl(target_path, kosmic_cache / "generated", py_bin, repos.get("kosmic_python"))
+        plugin_dir = _lower_python_dsl(target_path, kosmic_cache / "generated", py_bin, inst.python_paths)
     elif target_path.is_dir() and (target_path / "kosmic_plugin.json").is_file():
         plugin_dir = target_path
     else:
@@ -163,18 +176,28 @@ def build_target(
 
     fp = _sha256_tree(
         plugin_dir,
-        {"use_hdf5": use_hdf5, "build_type": build_type, "cxx": cxx, "cmake": bool(cmake_bin)},
+        {
+            "use_hdf5": use_hdf5,
+            "build_type": build_type,
+            "cxx": cxx,
+            "cmake": bool(cmake_bin),
+            "backend": resolved_backend,
+            "mode": inst.mode,
+            "prefix": str(inst.prefix or ""),
+            "root": str(inst.monorepo_root or ""),
+        },
     )
 
-    build_dir = kosmic_cache / "build" / plugin_name
+    build_key = f"{plugin_name}_{resolved_backend}"
+    build_dir = kosmic_cache / "build" / build_key
     bin_dir = kosmic_cache / "bin"
-    bin_path = bin_dir / plugin_name
+    bin_path = bin_dir / build_key
     fp_path = build_dir / "build.fingerprint.json"
 
     if not force and bin_path.is_file() and fp_path.is_file():
         prev = json.loads(fp_path.read_text(encoding="utf-8"))
         if prev.get("fingerprint") == fp:
-            return BuildResult(plugin_name, bin_path, manifest, cached=True, use_hdf5=use_hdf5)
+            return BuildResult(plugin_name, bin_path, manifest, cached=True, use_hdf5=use_hdf5, backend=resolved_backend)
 
     build_dir.mkdir(parents=True, exist_ok=True)
     bin_dir.mkdir(parents=True, exist_ok=True)
@@ -187,17 +210,20 @@ def build_target(
         author=proj_info.get("author", ""),
         git_commit=_git_commit_or_unknown(project_root),
         manifest_sha256=fp[:16],
+        backend=resolved_backend,
     )
-    main_cc = build_dir / "main.cc"
+    source_name = "main.cu" if resolved_backend == "cuda" else "main.cc"
+    main_cc = build_dir / source_name
     main_cc.write_text(runner_cpp, encoding="utf-8")
 
+    use_installed_cmake = inst.cmake_prefix_dir is not None and inst.prefix is not None
     cmake_txt = generate_cmakelists(
         manifest,
         plugin_include_dir=plugin_dir / "include",
-        core_dir=core_dir,
-        kodat_dir=kodat_dir,
-        stdlib_dir=repos.get("kosmic_stdlib"),
+        install_prefix=inst.prefix if use_installed_cmake else None,
+        monorepo_root=None if use_installed_cmake else inst.monorepo_root,
         use_hdf5=use_hdf5,
+        backend=resolved_backend,
     )
     (build_dir / "CMakeLists.txt").write_text(cmake_txt, encoding="utf-8")
 
@@ -211,15 +237,32 @@ def build_target(
         subprocess.run([cmake_bin, "--build", str(cmake_out), "-j"], check=True)
         shutil.copy2(cmake_out / plugin_name, bin_path)
     else:
-        cxx_bin = shutil.which(cxx) or shutil.which("g++") or shutil.which("clang++")
-        if not cxx_bin:
-            raise FileNotFoundError(f"C++20 compiler not found (looked for {cxx}, g++, clang++)")
-        incs = _collect_include_dirs(plugin_dir, core_dir, repos.get("kosmic_stdlib"), kodat_dir, use_hdf5)
+        if resolved_backend in ("cuda", "kokkos"):
+            raise RuntimeError(
+                f"Backend '{resolved_backend}' requires CMake (install cmake or omit --direct)."
+            )
+        if resolved_backend == "mpi":
+            cxx_bin = shutil.which("mpicxx") or shutil.which("mpic++")
+            if not cxx_bin:
+                raise FileNotFoundError("MPI C++ compiler wrapper (mpicxx / mpic++) not found on PATH.")
+        else:
+            cxx_bin = shutil.which(cxx) or shutil.which("g++") or shutil.which("clang++")
+            if not cxx_bin:
+                raise FileNotFoundError(f"C++20 compiler not found (looked for {cxx}, g++, clang++)")
+
+        incs = _collect_include_dirs(plugin_dir, inst, use_hdf5, resolved_backend)
         opt_flags = ["-g", "-O0"] if debug else ["-O2"]
+        backend_flags: list[str] = []
+        if resolved_backend == "openmp":
+            backend_flags = ["-fopenmp", "-DKOSMIC_WITH_OPENMP=1"]
+        elif resolved_backend == "mpi":
+            backend_flags = ["-DKOSMIC_WITH_MPI=1"]
+
         cmd = [
             cxx_bin,
             "-std=c++20",
             *opt_flags,
+            *backend_flags,
             "-fno-fast-math",
             "-ffp-contract=off",
             "-Wall",
@@ -229,6 +272,8 @@ def build_target(
             "-o",
             str(bin_path),
         ]
+        if inst.lib_dir and (inst.lib_dir / "libkosmic.so").exists():
+            cmd += [f"-L{inst.lib_dir}", f"-Wl,-rpath,{inst.lib_dir}", "-lkosmic"]
         if use_hdf5:
             h5 = _pkg_config_flags("hdf5") or _pkg_config_flags("hdf5-serial")
             if h5:
@@ -239,8 +284,11 @@ def build_target(
         if res.returncode != 0:
             raise RuntimeError(f"C++20 compilation failed:\n{res.stderr}")
 
-    fp_path.write_text(json.dumps({"fingerprint": fp, "plugin": plugin_name}, indent=2) + "\n", encoding="utf-8")
-    return BuildResult(plugin_name, bin_path, manifest, cached=False, use_hdf5=use_hdf5)
+    fp_path.write_text(
+        json.dumps({"fingerprint": fp, "plugin": plugin_name, "backend": resolved_backend}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return BuildResult(plugin_name, bin_path, manifest, cached=False, use_hdf5=use_hdf5, backend=resolved_backend)
 
 
 def run_target(
@@ -253,25 +301,38 @@ def run_target(
     no_build: bool = False,
     no_hdf5: bool = False,
     direct: bool = False,
+    backend: str | None = None,
+    threads: int | None = None,
+    ranks: int | None = None,
+    device: int | None = None,
+    block_size: int | None = None,
     cli_overrides: dict[str, str | None] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     project_root = find_project_root()
     pcfg = load_project_config(project_root) if project_root else {}
+    resolved_backend = normalize_backend(backend or (pcfg.get("simulation") or {}).get("backend", "serial"))
 
     if no_build:
         if not target:
             raise ValueError("--no-build requires specifying the target or binary name")
         work_root = project_root or Path.cwd().resolve()
-        bin_path = work_root / ".kosmic" / "bin" / Path(target).stem
+        bin_path = work_root / ".kosmic" / "bin" / f"{Path(target).stem}_{resolved_backend}"
         if not bin_path.is_file():
             raise FileNotFoundError(f"Pre-built binary not found: {bin_path}")
-        plugin_name = bin_path.name
+        plugin_name = Path(target).stem
     else:
-        br = build_target(target, no_hdf5=no_hdf5, direct=direct, cli_overrides=cli_overrides)
+        br = build_target(
+            target,
+            no_hdf5=no_hdf5,
+            direct=direct,
+            backend=resolved_backend,
+            cli_overrides=cli_overrides,
+        )
         bin_path = br.binary_path
         plugin_name = br.plugin_name
+        resolved_backend = br.backend
         status = "cached" if br.cached else "compiled"
-        print(f"[build] {plugin_name} ({status}) -> {bin_path}")
+        print(f"[build] {plugin_name} [{resolved_backend}] ({status}) -> {bin_path}")
 
     out_dir = Path((pcfg.get("persistence") or {}).get("output_dir", "data"))
     if project_root and not out_dir.is_absolute():
@@ -291,6 +352,20 @@ def run_target(
         "--sim", str(sim_id),
         "--snapshot-every", str(snap),
     ]
+    if threads is not None:
+        cmd += ["--threads", str(threads)]
+    if device is not None:
+        cmd += ["--device", str(device)]
+    if block_size is not None:
+        cmd += ["--block-size", str(block_size)]
+
+    if resolved_backend == "mpi" and (ranks is None or ranks > 1):
+        mpi_launcher = shutil.which("mpirun") or shutil.which("mpiexec")
+        if not mpi_launcher:
+            raise FileNotFoundError("MPI launcher (mpirun / mpiexec) not found on PATH.")
+        np_val = ranks if ranks is not None else 2
+        cmd = [mpi_launcher, "-np", str(np_val), *cmd]
+
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.stdout:
         print(res.stdout, end="")

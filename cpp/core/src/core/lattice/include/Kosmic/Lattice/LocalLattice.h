@@ -48,6 +48,10 @@ class LocalLattice {
 public:
   static constexpr unsigned dimension = L::dimension;
   static constexpr IndexSpace indexSpace = IndexSpace::LOCAL;
+  static constexpr bool allSitesValid = []() constexpr {
+    if constexpr (requires { L::allSitesValid; }) return L::allSitesValid;
+    else return false;
+  }();
   using Axes = std::array<std::size_t, dimension>;
   using Position = spacetime::Position<dimension>;
 
@@ -99,8 +103,15 @@ public:
   /// Local neighbour by stride. Unchecked precondition: the result is a local
   /// slot. For an owned site this holds for a one-step neighbour across a rank
   /// face only if ghostWidth[a] >= 1; with zero-width halos it does not.
+  KOSMIC_FUNCTION std::size_t stride(std::size_t a) const { return stride_[a]; }
+
   KOSMIC_FUNCTION LocalSite neighbour(LocalSite s, std::size_t a, Side side) const {
     return LocalSite{side == Side::UPPER ? s.value + stride_[a] : s.value - stride_[a]};
+  }
+
+  KOSMIC_FUNCTION LocalSite neighbourUnchecked(LocalSite s, std::size_t a, Side side, std::size_t k = 1) const {
+    const std::size_t off = k * stride_[a];
+    return LocalSite{side == Side::UPPER ? s.value + off : s.value - off};
   }
 
   // ── Ownership ────────────────────────────────────────────────────────────

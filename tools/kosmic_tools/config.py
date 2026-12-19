@@ -4,15 +4,14 @@ import copy
 import json
 import os
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 DEFAULT_GLOBAL_CONFIG: dict[str, Any] = {
-    "repos": {
-        "kosmic_core": "",
-        "kosmic_stdlib": "",
-        "kodat": "",
-        "kosmic_python": "",
+    "kosmic": {
+        "prefix": "",
+        "root": "",
     },
     "toolchain": {
         "cxx": "g++",
@@ -21,12 +20,34 @@ DEFAULT_GLOBAL_CONFIG: dict[str, Any] = {
     },
 }
 
-ENV_REPO_MAP: dict[str, str] = {
-    "kosmic_core": "KOSMIC_CORE_DIR",
-    "kosmic_stdlib": "KOSMIC_STDLIB_DIR",
-    "kodat": "KODAT_DIR",
-    "kosmic_python": "KOSMIC_PYTHON_DIR",
-}
+
+@dataclass(frozen=True)
+class KosmicInstallation:
+    """Resolved unified Kosmic installation (installed prefix or monorepo root)."""
+
+    mode: str  # "installed" | "monorepo" | "missing"
+    prefix: Path | None = None
+    monorepo_root: Path | None = None
+    include_dir: Path | None = None
+    cmake_prefix_dir: Path | None = None
+    lib_dir: Path | None = None
+    bin_path: Path | None = None
+    core_dir: Path | None = None
+    stdlib_dir: Path | None = None
+    kodat_dir: Path | None = None
+    python_dir: Path | None = None
+    python_paths: tuple[Path, ...] = ()
+
+    @property
+    def is_valid(self) -> bool:
+        return self.mode in ("installed", "monorepo")
+
+    def has_hdf5_headers(self) -> bool:
+        if self.include_dir and (self.include_dir / "Kodat" / "Hdf5").is_dir():
+            return True
+        if self.kodat_dir and (self.kodat_dir / "cpp" / "hdf5").is_dir():
+            return True
+        return False
 
 
 def global_config_path() -> Path:
@@ -100,27 +121,201 @@ def get_dotted(cfg: dict[str, Any], dotted_key: str) -> Any:
     return cur
 
 
+def _is_installed_prefix(candidate: Path) -> bool:
+    if not candidate.is_dir():
+        return False
+    has_headers = (candidate / "include" / "Kosmic").is_dir()
+    has_cmake = any(
+        (candidate / lib_name / "cmake" / "kosmic" / "KosmicConfig.cmake").is_file()
+        for lib_name in ("lib", "lib64")
+    )
+    return has_headers or has_cmake
+
+
+def _is_monorepo_root(candidate: Path) -> bool:
+    return (
+        candidate.is_dir()
+        and (candidate / "CMakeLists.txt").is_file()
+        and (candidate / "cpp" / "core" / "src" / "core").is_dir()
+    )
+
+
+def _find_prefix_libdir(prefix: Path) -> Path | None:
+    for lib_name in ("lib", "lib64"):
+        d = prefix / lib_name
+        if d.is_dir():
+            return d
+    return None
+
+
+def _autodetect_prefix() -> Path | None:
+    # Installed layout: <prefix>/<lib|lib64>/kosmic/python/kosmic_tools/config.py
+    here = Path(__file__).resolve()
+    for anc in here.parents:
+        if _is_installed_prefix(anc):
+            return anc
+    # PyPI wheel layout (scikit-build-core): <site-packages>/kosmic/_prefix
+    try:
+        import kosmic  # type: ignore
+
+        wheel_prefix = Path(kosmic.__file__).resolve().parent / "_prefix"
+        if _is_installed_prefix(wheel_prefix):
+            return wheel_prefix
+    except Exception:
+        pass
+    return None
+
+
+def _autodetect_monorepo_root() -> Path | None:
+    # Source checkout layout: <root>/tools/kosmic_tools/config.py
+    here = Path(__file__).resolve()
+    for anc in here.parents:
+        if _is_monorepo_root(anc):
+            return anc
+    cwd = Path.cwd().resolve()
+    for anc in (cwd, *cwd.parents):
+        if _is_monorepo_root(anc):
+            return anc
+    return None
+
+
+def _build_from_prefix(prefix: Path, monorepo_root: Path | None = None) -> KosmicInstallation:
+    lib_dir = _find_prefix_libdir(prefix)
+    cmake_dir: Path | None = None
+    py_paths: list[Path] = []
+    if lib_dir:
+        cand_cmake = lib_dir / "cmake" / "kosmic"
+        if (cand_cmake / "KosmicConfig.cmake").is_file():
+            cmake_dir = cand_cmake
+        cand_py = lib_dir / "kosmic" / "python"
+        if cand_py.is_dir():
+            py_paths.append(cand_py)
+
+    include_dir = prefix / "include" if (prefix / "include").is_dir() else None
+    bin_cand = prefix / "bin" / "kosmic"
+    bin_path = bin_cand if bin_cand.is_file() else None
+
+    core_dir = (monorepo_root / "cpp" / "core") if monorepo_root else None
+    stdlib_dir = (monorepo_root / "cpp" / "stdlib") if monorepo_root else None
+    kodat_dir = (monorepo_root / "kodat") if monorepo_root else None
+    python_dir = (monorepo_root / "python") if monorepo_root else None
+
+    return KosmicInstallation(
+        mode="installed",
+        prefix=prefix,
+        monorepo_root=monorepo_root,
+        include_dir=include_dir,
+        cmake_prefix_dir=cmake_dir,
+        lib_dir=lib_dir,
+        bin_path=bin_path,
+        core_dir=core_dir if (core_dir and core_dir.is_dir()) else None,
+        stdlib_dir=stdlib_dir if (stdlib_dir and stdlib_dir.is_dir()) else None,
+        kodat_dir=kodat_dir if (kodat_dir and kodat_dir.is_dir()) else None,
+        python_dir=python_dir if (python_dir and python_dir.is_dir()) else None,
+        python_paths=tuple(py_paths),
+    )
+
+
+def _build_from_monorepo(root: Path, prefix: Path | None = None) -> KosmicInstallation:
+    core_dir = root / "cpp" / "core"
+    stdlib_dir = root / "cpp" / "stdlib"
+    kodat_dir = root / "kodat"
+    python_dir = root / "python"
+
+    py_paths: list[Path] = []
+    for p in (python_dir, kodat_dir / "python", root / "tools"):
+        if p.is_dir():
+            py_paths.append(p)
+
+    # Check if a staged install already exists inside <root>/build/install
+    staged = root / "build" / "install"
+    effective_prefix = prefix if (prefix and _is_installed_prefix(prefix)) else (staged if _is_installed_prefix(staged) else None)
+    lib_dir = _find_prefix_libdir(effective_prefix) if effective_prefix else None
+    include_dir = (effective_prefix / "include") if (effective_prefix and (effective_prefix / "include").is_dir()) else None
+    cmake_dir = (
+        (lib_dir / "cmake" / "kosmic")
+        if (lib_dir and (lib_dir / "cmake" / "kosmic" / "KosmicConfig.cmake").is_file())
+        else None
+    )
+    bin_cand = (effective_prefix / "bin" / "kosmic") if effective_prefix else None
+    bin_path = bin_cand if (bin_cand and bin_cand.is_file()) else None
+
+    return KosmicInstallation(
+        mode="monorepo",
+        prefix=effective_prefix,
+        monorepo_root=root,
+        include_dir=include_dir,
+        cmake_prefix_dir=cmake_dir,
+        lib_dir=lib_dir,
+        bin_path=bin_path,
+        core_dir=core_dir if core_dir.is_dir() else None,
+        stdlib_dir=stdlib_dir if stdlib_dir.is_dir() else None,
+        kodat_dir=kodat_dir if kodat_dir.is_dir() else None,
+        python_dir=python_dir if python_dir.is_dir() else None,
+        python_paths=tuple(py_paths),
+    )
+
+
+def resolve_kosmic(
+    cli_overrides: dict[str, str | None] | None = None,
+    project_cfg: dict[str, Any] | None = None,
+    global_cfg: dict[str, Any] | None = None,
+) -> KosmicInstallation:
+    """Resolve the unified Kosmic installation.
+
+    Precedence:
+      1. CLI flags (--prefix, --kosmic-root)
+      2. Environment variables (KOSMIC_PREFIX, KOSMIC_ROOT)
+      3. Project kosmic.json (kosmic.prefix, kosmic.root)
+      4. Global ~/.config/kosmic/config.json (kosmic.prefix, kosmic.root)
+      5. Auto-detection from installed prefix or monorepo checkout
+    """
+    gcfg = global_cfg if global_cfg is not None else load_global_config()
+    pcfg = project_cfg or {}
+    cli = cli_overrides or {}
+
+    raw_prefix = (
+        cli.get("prefix")
+        or os.environ.get("KOSMIC_PREFIX")
+        or (pcfg.get("kosmic") or {}).get("prefix")
+        or (gcfg.get("kosmic") or {}).get("prefix")
+        or ""
+    )
+    raw_root = (
+        cli.get("kosmic_root")
+        or os.environ.get("KOSMIC_ROOT")
+        or (pcfg.get("kosmic") or {}).get("root")
+        or (gcfg.get("kosmic") or {}).get("root")
+        or ""
+    )
+
+    prefix_cand = Path(raw_prefix).expanduser().resolve() if raw_prefix else _autodetect_prefix()
+    root_cand = Path(raw_root).expanduser().resolve() if raw_root else _autodetect_monorepo_root()
+
+    if prefix_cand and _is_installed_prefix(prefix_cand):
+        return _build_from_prefix(prefix_cand, monorepo_root=root_cand if (root_cand and _is_monorepo_root(root_cand)) else None)
+
+    if root_cand and _is_monorepo_root(root_cand):
+        return _build_from_monorepo(root_cand, prefix=prefix_cand)
+
+    return KosmicInstallation(mode="missing", prefix=prefix_cand, monorepo_root=root_cand)
+
+
 def resolve_repos(
     cli_overrides: dict[str, str | None] | None = None,
     project_cfg: dict[str, Any] | None = None,
     global_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Path | None]:
-    """Resolve repo paths: CLI flags > env vars > kosmic.json > global config."""
-    gcfg = global_cfg if global_cfg is not None else load_global_config()
-    pcfg = project_cfg or {}
-    cli = cli_overrides or {}
-
-    resolved: dict[str, Path | None] = {}
-    for key, env_var in ENV_REPO_MAP.items():
-        raw = (
-            cli.get(key)
-            or os.environ.get(env_var)
-            or (pcfg.get("repos") or {}).get(key)
-            or (gcfg.get("repos") or {}).get(key)
-            or ""
-        )
-        resolved[key] = Path(raw).expanduser().resolve() if raw else None
-    return resolved
+    """Compatibility helper mapping unified Kosmic installation to component paths."""
+    inst = resolve_kosmic(cli_overrides=cli_overrides, project_cfg=project_cfg, global_cfg=global_cfg)
+    return {
+        "kosmic_root": inst.monorepo_root,
+        "kosmic_prefix": inst.prefix,
+        "kosmic_core": inst.core_dir,
+        "kosmic_stdlib": inst.stdlib_dir,
+        "kodat": inst.kodat_dir,
+        "kosmic_python": inst.python_dir,
+    }
 
 
 def resolve_project_python(

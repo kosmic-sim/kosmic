@@ -116,30 +116,73 @@ public:
       return result;
     }
 
+    constexpr bool canFuseDrifts =
+        requires(EvolverT& ev, Context& c, Config& cfg) {
+          requires EvolverT::supportsDeferredDrift;
+          ev.applyDeferred(c, cfg);
+          ev.flushPendingDrift(c, cfg);
+        } &&
+        requires { requires LatticeT::isNoOp; } &&
+        requires { requires TimestepT::isFixed; };
+
     for (;;) {
       spec_.timestep.update(ctx, config);
       if (!utils::math::isFinite(config.clock.dt) || config.clock.dt == 0.0)
         throw std::logic_error("StageExecutor: timestep controller set a non-finite or zero dt");
 
-      spec_.evolver.apply(ctx, config);
-      spec_.latticeStrategy.apply(ctx, config);
-      ++config.clock.step;
-      ++result.steps;
+      if constexpr (canFuseDrifts) {
+        spec_.evolver.applyDeferred(ctx, config);
+        ++config.clock.step;
+        ++result.steps;
 
-      const bool abort = evaluateConstraints(ctx, config, recorder, logger, result);
-      if (abort) {
-        recorder.recordFinal(ctx, config);
-        result.outcome = StageOutcome::ABORTED;
-        result.finalClock = config.clock;
-        return result;
-      }
+        const bool needConstraints = anyConstraintDue(config.clock.step);
+        const bool needRecord = recorderNeedsStep(recorder, config);
+        const bool reachedLimit = spec_.limit.reached(config);
 
-      recorder.record(ctx, config);
+        if (needConstraints || needRecord || reachedLimit) {
+          spec_.evolver.flushPendingDrift(ctx, config);
+        }
 
-      if (spec_.limit.reached(config)) {
-        recorder.recordFinal(ctx, config);
-        result.finalClock = config.clock;
-        return result;
+        if (needConstraints) {
+          const bool abort = evaluateConstraints(ctx, config, recorder, logger, result);
+          if (abort) {
+            recorder.recordFinal(ctx, config);
+            result.outcome = StageOutcome::ABORTED;
+            result.finalClock = config.clock;
+            return result;
+          }
+        }
+
+        if (needRecord) {
+          recorder.record(ctx, config);
+        }
+
+        if (reachedLimit) {
+          recorder.recordFinal(ctx, config);
+          result.finalClock = config.clock;
+          return result;
+        }
+      } else {
+        spec_.evolver.apply(ctx, config);
+        spec_.latticeStrategy.apply(ctx, config);
+        ++config.clock.step;
+        ++result.steps;
+
+        const bool abort = evaluateConstraints(ctx, config, recorder, logger, result);
+        if (abort) {
+          recorder.recordFinal(ctx, config);
+          result.outcome = StageOutcome::ABORTED;
+          result.finalClock = config.clock;
+          return result;
+        }
+
+        recorder.record(ctx, config);
+
+        if (spec_.limit.reached(config)) {
+          recorder.recordFinal(ctx, config);
+          result.finalClock = config.clock;
+          return result;
+        }
       }
     }
   }
@@ -206,6 +249,25 @@ private:
       case ViolationAction::ABORT:
         abort = true;
         break;
+    }
+  }
+
+  bool anyConstraintDue(std::uint64_t step) const {
+    bool due = false;
+    std::apply(
+        [&](const auto&... c) {
+          ((due = due || (step % c.policy.every == 0)), ...);
+        },
+        spec_.constraints);
+    return due;
+  }
+
+  template <typename RecorderT>
+  static bool recorderNeedsStep(const RecorderT& recorder, const Config& config) {
+    if constexpr (requires { { recorder.willRecord(config) } -> std::convertible_to<bool>; }) {
+      return recorder.willRecord(config);
+    } else {
+      return true;
     }
   }
 

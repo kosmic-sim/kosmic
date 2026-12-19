@@ -20,6 +20,11 @@ public:
   KodatRecorder(hdf5::KodatFile& file, std::string stagePath, std::uint64_t snapshotEvery = 10)
       : file_(file), stagePath_(std::move(stagePath)), snapshotEvery_(snapshotEvery) {}
 
+  template <typename Config>
+  bool willRecord(const Config& config) const noexcept {
+    return snapshotEvery_ > 0 && (config.clock.step % snapshotEvery_ == 0);
+  }
+
   template <typename Context, typename Config>
   void record(Context& /*ctx*/, const Config& config) {
     if (snapshotEvery_ > 0 && config.clock.step % snapshotEvery_ == 0) {

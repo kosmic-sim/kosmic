@@ -11,8 +11,8 @@ from .config import (
     find_project_root,
     load_global_config,
     load_project_config,
+    resolve_kosmic,
     resolve_project_python,
-    resolve_repos,
 )
 
 
@@ -22,6 +22,16 @@ def _venv_python(venv_dir: Path) -> Path:
         if cand.is_file():
             return cand
     raise FileNotFoundError(f"Could not find python executable inside {venv_dir}")
+
+
+def _venv_site_packages(py_bin: Path) -> Path:
+    res = subprocess.run(
+        [str(py_bin), "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return Path(res.stdout.strip())
 
 
 def init_env(
@@ -36,7 +46,7 @@ def init_env(
     root = project_root or find_project_root() or Path.cwd().resolve()
     pcfg = load_project_config(root) if (root / "kosmic.json").is_file() else {}
     gcfg = load_global_config()
-    repos = resolve_repos(cli_overrides=cli_overrides, project_cfg=pcfg, global_cfg=gcfg)
+    inst = resolve_kosmic(cli_overrides=cli_overrides, project_cfg=pcfg, global_cfg=gcfg)
 
     rel_venv = venv_path or ((pcfg.get("env") or {}).get("path", ".venv"))
     venv_dir = (root / rel_venv).resolve()
@@ -70,21 +80,24 @@ def init_env(
             print(f"Installing numerical stack: {', '.join(pkgs)}")
             _pip_install(pkgs)
 
-        for repo_key in ("kosmic_python", "kodat"):
-            rpath = repos.get(repo_key)
-            if rpath and (rpath / "pyproject.toml").is_file():
-                flag = ["-e", str(rpath)] if editable else [str(rpath)]
-                print(f"Installing {repo_key} from {rpath} ...")
-                _pip_install(["--no-deps", *flag])
-            else:
-                print(
-                    f"[WARN] {repo_key} repo path not configured or missing pyproject.toml; "
-                    f"set it via `kosmic config set repos.{repo_key} <path>`."
-                )
+        if inst.monorepo_root and (inst.monorepo_root / "pyproject.toml").is_file():
+            flag = ["-e", str(inst.monorepo_root)] if editable else [str(inst.monorepo_root)]
+            print(f"Installing unified kosmic-platform from {inst.monorepo_root} ...")
+            _pip_install(["--no-deps", *flag])
+        elif inst.python_paths:
+            site_dir = _venv_site_packages(py_bin)
+            pth_file = site_dir / "kosmic_platform.pth"
+            pth_file.write_text("\n".join(str(p) for p in inst.python_paths) + "\n", encoding="utf-8")
+            print(f"Linked installed Kosmic Python modules via {pth_file}")
+        else:
+            print(
+                "[WARN] Kosmic installation/monorepo not found; "
+                "set it via `kosmic config set kosmic.prefix <path>` or `kosmic config set kosmic.root <path>`."
+            )
 
         check_code = (
             "import importlib, json\n"
-            "mods = ['numpy', 'h5py', 'kodat', 'kosmic_dsl']\n"
+            "mods = ['numpy', 'h5py', 'kodat', 'kosmic_dsl', 'kosmic']\n"
             "out = {}\n"
             "for m in mods:\n"
             "    try:\n"
@@ -112,7 +125,7 @@ def env_status(project_root: Path | None = None) -> dict[str, Any]:
 
     probe = (
         "import importlib, json, sys\n"
-        "mods = ['kosmic_dsl', 'kodat', 'numpy', 'scipy', 'matplotlib', 'h5py']\n"
+        "mods = ['kosmic', 'kosmic_dsl', 'kodat', 'numpy', 'scipy', 'matplotlib', 'h5py']\n"
         "res = {'python': sys.executable, 'version': sys.version.split()[0], 'packages': {}}\n"
         "for m in mods:\n"
         "    try:\n"

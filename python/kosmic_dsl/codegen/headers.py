@@ -136,7 +136,7 @@ def _emit_theory_h(vs: ValidatedSimulation) -> str:
 
 
 def _emit_law_term(rt: ResolvedLawTerm, struct_name: str) -> list[str]:
-    em = CppExprEmitter(config_var="config", lattice_var="lat")
+    em = CppExprEmitter(config_var="config", lattice_var="lat", interior_operators=(rt.placement == LatticePlacement.SITE))
     expr_cpp = em.emit(rt.expr)
     idx_cpp = rt.placement.local_index_cpp()
     writes_cpp = (

@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+title: "Kosmic: Unified C++20/Python Lattice Field Theory Simulation Platform"
+message: "If you use Kosmic in your research, please cite this software."
+type: software
+version: 2.0.0
+license: MIT
+repository-code: "https://github.com/kosmic-sim/kosmic"
+authors:
+  - name: "Kosmic Contributors"
+keywords:
+  - lattice field theory
+  - cosmology
+  - early universe
+  - C++20
+  - HPC

@@ -4,34 +4,32 @@ import argparse
 import json
 
 from . import __version__
+from .bench_cmd import run_bench
 from .build_run import build_target, run_target
 from .config import get_dotted, load_global_config, save_global_config, set_dotted
 from .doctor import run_doctor
 from .env_cmd import env_status, init_env
 from .init_cmd import run_init
 from .inspect_cmd import inspect_kodat
+from .runner_gen import SUPPORTED_BACKENDS
 
 
-def _repo_overrides(args: argparse.Namespace) -> dict[str, str | None]:
+def _kosmic_overrides(args: argparse.Namespace) -> dict[str, str | None]:
     return {
-        "kosmic_core": getattr(args, "core_dir", None),
-        "kosmic_stdlib": getattr(args, "stdlib_dir", None),
-        "kodat": getattr(args, "kodat_dir", None),
-        "kosmic_python": getattr(args, "python_dir", None),
+        "prefix": getattr(args, "prefix", None),
+        "kosmic_root": getattr(args, "kosmic_root", None),
     }
 
 
-def _add_repo_flags(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--core-dir", help="Override kosmic-core repository path")
-    p.add_argument("--stdlib-dir", help="Override kosmic-stdlib repository path")
-    p.add_argument("--kodat-dir", help="Override kodat repository path")
-    p.add_argument("--python-dir", help="Override kosmic-python repository path")
+def _add_kosmic_flags(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--prefix", help="Override installed Kosmic prefix (contains include/, lib/, bin/)")
+    p.add_argument("--kosmic-root", help="Override Kosmic monorepo root checkout path")
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="kosmic",
-        description="Kosmic Collaboration CLI — research scaffolding, Python env, C++20 build/run, and Kodat inspection.",
+        description="Kosmic Platform CLI — research scaffolding, Python env, C++20 build/run, and Kodat inspection.",
     )
     parser.add_argument("--version", action="version", version=f"kosmic-tools {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -45,46 +43,52 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--exp-id", help="Default experiment ID")
     p_init.add_argument("--template", choices=["scalar-3d", "flrw-1d", "empty"], help="Starter model template")
     p_init.add_argument("--dim", type=int, help="Spatial dimension")
-    p_init.add_argument("--backend", default=None, help="Execution backend (default: serial)")
+    p_init.add_argument("--backend", choices=list(SUPPORTED_BACKENDS), default=None, help="Execution backend (default: serial)")
     p_init.add_argument("--snapshot-every", type=int, help="Snapshot interval in steps")
     p_init.add_argument("--no-git", action="store_true", help="Do not initialize a git repository")
     p_init.add_argument("--with-env", action="store_true", help="Also run `kosmic env init`")
 
     p_env = sub.add_parser("env", help="Manage the project's Kosmic Python environment (.venv)")
     env_sub = p_env.add_subparsers(dest="env_cmd", required=True)
-    p_env_init = env_sub.add_parser("init", help="Create .venv and install kosmic_dsl, kodat, and numerical stack")
+    p_env_init = env_sub.add_parser("init", help="Create .venv and install kosmic (with dsl, kodat) and numerical stack")
     p_env_init.add_argument("--venv-path", help="Relative or absolute path for the venv (default: .venv)")
     p_env_init.add_argument("--extras", nargs="*", choices=["jupyter"], default=[], help="Optional package groups")
-    p_env_init.add_argument("--no-editable", action="store_true", help="Install local repos non-editably")
+    p_env_init.add_argument("--no-editable", action="store_true", help="Install monorepo non-editably")
     p_env_init.add_argument("--skip-packages", action="store_true", help="Create venv only without pip installs")
-    _add_repo_flags(p_env_init)
+    _add_kosmic_flags(p_env_init)
     env_sub.add_parser("status", help="Show active Python interpreter and installed Kosmic packages")
 
     p_build = sub.add_parser("build", help="Lower Python DSL (if needed) and compile native C++20 simulation")
     p_build.add_argument("target", nargs="?", default=None, help=".py DSL file or plugin dir (default: kosmic.json entry)")
+    p_build.add_argument("--backend", choices=list(SUPPORTED_BACKENDS), default=None, help="Execution backend (default: kosmic.json or serial)")
     p_build.add_argument("--force", action="store_true", help="Force rebuild ignoring SHA-256 cache")
     p_build.add_argument("--no-hdf5", action="store_true", help="Build dry-run binary with NullRecorder (no HDF5)")
     p_build.add_argument("--debug", action="store_true", help="Compile with -g -O0")
-    p_build.add_argument("--direct", action="store_true", help="Compile directly with g++/clang++ instead of CMake")
-    _add_repo_flags(p_build)
+    p_build.add_argument("--direct", action="store_true", help="Compile directly with g++/clang++/mpicxx instead of CMake")
+    _add_kosmic_flags(p_build)
 
     p_run = sub.add_parser("run", help="Build (if stale) and execute a simulation")
     p_run.add_argument("target", nargs="?", default=None, help=".py DSL file or plugin dir")
+    p_run.add_argument("--backend", choices=list(SUPPORTED_BACKENDS), default=None, help="Execution backend (default: kosmic.json or serial)")
+    p_run.add_argument("--threads", type=int, default=None, help="OpenMP thread count (0 = runtime default)")
+    p_run.add_argument("--ranks", type=int, default=None, help="MPI rank count for mpirun/mpiexec")
+    p_run.add_argument("--device", type=int, default=None, help="CUDA device ID")
+    p_run.add_argument("--block-size", type=int, default=None, help="CUDA kernel block size")
     p_run.add_argument("--out", help="Output .kodat HDF5 path")
     p_run.add_argument("--exp", help="Experiment ID inside .kodat")
     p_run.add_argument("--sim", help="Simulation ID inside .kodat")
     p_run.add_argument("--snapshot-every", type=int, help="Snapshot cadence in steps")
     p_run.add_argument("--no-build", action="store_true", help="Skip build step and run cached binary")
     p_run.add_argument("--no-hdf5", action="store_true", help="Dry-run without HDF5 persistence")
-    p_run.add_argument("--direct", action="store_true", help="Compile directly with g++/clang++ instead of CMake")
-    _add_repo_flags(p_run)
+    p_run.add_argument("--direct", action="store_true", help="Compile directly with g++/clang++/mpicxx instead of CMake")
+    _add_kosmic_flags(p_run)
 
     p_insp = sub.add_parser("inspect", help="Inspect a .kodat HDF5 container")
     p_insp.add_argument("file", help="Path to .kodat file")
     p_insp.add_argument("--metadata", action="store_true", help="Display full MetadataTree attributes")
     p_insp.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON summary")
     p_insp.add_argument("--gc", action="store_true", help="Reclaim uncommitted staging checkpoints")
-    _add_repo_flags(p_insp)
+    _add_kosmic_flags(p_insp)
 
     p_cfg = sub.add_parser("config", help="View or edit global ~/.config/kosmic/config.json")
     cfg_sub = p_cfg.add_subparsers(dest="cfg_cmd", required=True)
@@ -95,8 +99,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_cfg_set.add_argument("key")
     p_cfg_set.add_argument("value")
 
-    p_doc = sub.add_parser("doctor", help="Check toolchain, HDF5, and ecosystem repository paths")
-    _add_repo_flags(p_doc)
+    p_doc = sub.add_parser("doctor", help="Check toolchain, backends, HDF5, and unified Kosmic installation")
+    _add_kosmic_flags(p_doc)
+
+    p_bench = sub.add_parser("bench", help="Run 3D stencil (MLUPS) and 3D FFT performance benchmarks")
+    p_bench.add_argument("--grid", type=int, default=64, help="Cubic lattice extent N (default: 64)")
+    p_bench.add_argument("--steps", type=int, default=20, help="Number of Leapfrog steps (default: 20)")
+    p_bench.add_argument("--threads", type=int, default=0, help="OpenMP thread count (0 = runtime default)")
+    p_bench.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON metrics")
+    _add_kosmic_flags(p_bench)
 
     return parser
 
@@ -129,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
                 extras=args.extras,
                 editable=not args.no_editable,
                 skip_packages=args.skip_packages,
-                cli_overrides=_repo_overrides(args),
+                cli_overrides=_kosmic_overrides(args),
             )
         elif args.env_cmd == "status":
             print(json.dumps(env_status(), indent=2))
@@ -142,9 +153,10 @@ def main(argv: list[str] | None = None) -> int:
             no_hdf5=args.no_hdf5,
             debug=args.debug,
             direct=args.direct,
-            cli_overrides=_repo_overrides(args),
+            backend=args.backend,
+            cli_overrides=_kosmic_overrides(args),
         )
-        print(f"[build] {br.plugin_name} ({'cached' if br.cached else 'compiled'}) -> {br.binary_path}")
+        print(f"[build] {br.plugin_name} [{br.backend}] ({'cached' if br.cached else 'compiled'}) -> {br.binary_path}")
         return 0
 
     if args.command == "run":
@@ -157,7 +169,12 @@ def main(argv: list[str] | None = None) -> int:
             no_build=args.no_build,
             no_hdf5=args.no_hdf5,
             direct=args.direct,
-            cli_overrides=_repo_overrides(args),
+            backend=args.backend,
+            threads=args.threads,
+            ranks=args.ranks,
+            device=args.device,
+            block_size=args.block_size,
+            cli_overrides=_kosmic_overrides(args),
         )
         return 0
 
@@ -167,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
             show_metadata=args.metadata,
             as_json=args.as_json,
             gc=args.gc,
-            cli_overrides=_repo_overrides(args),
+            cli_overrides=_kosmic_overrides(args),
         )
         return 0
 
@@ -184,7 +201,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "doctor":
-        run_doctor(cli_overrides=_repo_overrides(args))
+        run_doctor(cli_overrides=_kosmic_overrides(args))
+        return 0
+
+    if args.command == "bench":
+        run_bench(
+            grid=args.grid,
+            steps=args.steps,
+            threads=args.threads,
+            as_json=args.as_json,
+            cli_overrides=_kosmic_overrides(args),
+        )
         return 0
 
     return 1

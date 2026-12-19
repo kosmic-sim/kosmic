@@ -20,6 +20,10 @@ if(KODAT_BUILD_HDF5)
   endif()
 endif()
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cpp/adapters/kosmic/CMakeLists.txt")
+  add_subdirectory(cpp/adapters/kosmic)
+endif()
+
 if(KODAT_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests/cpp)

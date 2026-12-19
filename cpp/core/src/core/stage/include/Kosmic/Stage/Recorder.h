@@ -40,6 +40,7 @@ struct NullRecorder {
   template <typename Context, typename Config> void record(Context&, const Config&) {}
   template <typename Context, typename Config> void recordFinal(Context&, const Config&) {}
   template <typename Context, typename Config> void checkpoint(Context&, const Config&) {}
+  template <typename Config> static constexpr bool willRecord(const Config&) noexcept { return false; }
 };
 
 } // namespace kosmic::core::stage

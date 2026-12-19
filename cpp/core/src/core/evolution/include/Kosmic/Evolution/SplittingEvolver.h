@@ -101,6 +101,11 @@ struct KickReads<law::LawSum<Terms...>> {
   using type = typename law::detail::ConcatReads<typename KickReads<Terms>::type...>::type;
 };
 
+template <typename T>
+struct IsAnalyticBackground : std::false_type {};
+template <typename M>
+struct IsAnalyticBackground<law::AnalyticBackground<M>> : std::true_type {};
+
 } // namespace detail
 
 // ─── Evolver ─────────────────────────────────────────────────────────────────
@@ -137,6 +142,9 @@ public:
   using background_type = BG;
   using scheme = Scheme;
   static constexpr unsigned order = Scheme::order;
+  static constexpr bool supportsDeferredDrift =
+      std::is_same_v<BG, law::MinkowskiBackground> ||
+      (Scheme::order <= 2 && detail::IsAnalyticBackground<BG>::value);
 
   SplittingEvolver(L law, BG background)
       : law_(std::move(law)), background_(std::move(background)) {}
@@ -163,6 +171,60 @@ public:
     drift(ctx, config, t0, dt, elapsed, Scheme::drift[Scheme::kick.size()], true);
   }
 
+  /// Advances one step while deferring the trailing drift so consecutive steps
+  /// fuse D(c_K dt) and D(c_0 dt) into a single memory pass. Call
+  /// flushPendingDrift() before observing fields (snapshots, constraints, exit).
+  template <typename Context>
+    requires law::SeparableHamiltonianLaw<L, Config, Context> &&
+             law::BackgroundLaw<BG, Config, Context> &&
+             (kickReads::maxRadius == 0 ||
+              requires(Context& ctx, Config& config) {
+                ctx.template synchronize<kickReads>(config);
+              })
+  void applyDeferred(Context& ctx, Config& config) {
+    const double dt = config.clock.dt;
+    const double t0 = config.clock.t;
+    background_.beginStep(ctx, config);
+
+    const double leadDt = Scheme::drift[0] * dt;
+    if (hasPendingDrift_) {
+      const double fusedDt = pendingDriftDt_ + leadDt;
+      background_.evaluateAt(ctx, config, pendingDriftStartT_ + 0.5 * fusedDt);
+      law::applyDrifts(law_, ctx, config, fusedDt);
+      background_.evaluateAt(ctx, config, t0 + leadDt);
+      hasPendingDrift_ = false;
+      pendingDriftDt_ = 0.0;
+    } else {
+      background_.evaluateAt(ctx, config, t0 + 0.5 * leadDt);
+      law::applyDrifts(law_, ctx, config, leadDt);
+      background_.evaluateAt(ctx, config, t0 + leadDt);
+    }
+
+    double elapsed = Scheme::drift[0];
+    kick(ctx, config, Scheme::kick[0] * dt);
+    for (std::size_t i = 1; i < Scheme::kick.size(); ++i) {
+      drift(ctx, config, t0, dt, elapsed, Scheme::drift[i], false);
+      kick(ctx, config, Scheme::kick[i] * dt);
+    }
+
+    hasPendingDrift_ = true;
+    pendingDriftDt_ = Scheme::drift[Scheme::kick.size()] * dt;
+    pendingDriftStartT_ = t0 + elapsed * dt;
+    background_.evaluateAt(ctx, config, t0 + dt);
+  }
+
+  /// Completes any deferred trailing drift to synchronize coordinates and momenta.
+  template <typename Context>
+  void flushPendingDrift(Context& ctx, Config& config) {
+    if (!hasPendingDrift_) return;
+    const double tEnd = pendingDriftStartT_ + pendingDriftDt_;
+    background_.evaluateAt(ctx, config, pendingDriftStartT_ + 0.5 * pendingDriftDt_);
+    law::applyDrifts(law_, ctx, config, pendingDriftDt_);
+    background_.evaluateAt(ctx, config, tEnd);
+    hasPendingDrift_ = false;
+    pendingDriftDt_ = 0.0;
+  }
+
   const L& law() const { return law_; }
   const BG& background() const { return background_; }
 
@@ -186,6 +248,9 @@ private:
 
   L law_;
   BG background_;
+  bool hasPendingDrift_ = false;
+  double pendingDriftDt_ = 0.0;
+  double pendingDriftStartT_ = 0.0;
 };
 
 /// Second-order leapfrog evolver.

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 SCALAR_3D_TEMPLATE = """\
-import kosmic_dsl as kd
+import kosmic
+
+kd = kosmic.dsl
 
 
 def build_simulation() -> kd.Simulation:
@@ -48,7 +50,9 @@ def build_simulation() -> kd.Simulation:
 """
 
 FLRW_1D_TEMPLATE = """\
-import kosmic_dsl as kd
+import kosmic
+
+kd = kosmic.dsl
 
 
 def build_simulation() -> kd.Simulation:
@@ -89,7 +93,9 @@ def build_simulation() -> kd.Simulation:
 """
 
 EMPTY_TEMPLATE = """\
-import kosmic_dsl as kd
+import kosmic
+
+kd = kosmic.dsl
 
 
 def build_simulation() -> kd.Simulation:
@@ -111,19 +117,16 @@ def build_simulation() -> kd.Simulation:
 """
 
 MEASUREMENTS_TEMPLATE = """\
-# Starter post-hoc analysis script using KodatGateway and kosmic_dsl.
+# Starter post-hoc analysis script using unified `import kosmic`.
 
 from __future__ import annotations
 
 import sys
-import kodat
-import kosmic_dsl as kd
-
-kd.register_gateway("kodat")(kodat.KodatGateway)
+import kosmic
 
 
-@kd.measurement(name="field_summary", stride=1)
-def field_summary(frame: kd.MeasurementFrame) -> dict:
+@kosmic.measurement(name="field_summary", stride=1)
+def field_summary(frame: kosmic.dsl.MeasurementFrame) -> dict:
     return {
         "step": frame.step,
         "t": frame.clock.get("t", 0.0),
@@ -132,8 +135,8 @@ def field_summary(frame: kd.MeasurementFrame) -> dict:
 
 
 def main(path: str) -> None:
-    with kd.open_data(path) as ds:
-        results = kd.run_measurements(ds, [field_summary])
+    with kosmic.open_data(path) as ds:
+        results = kosmic.run_measurements(ds, [field_summary])
     for row in results["field_summary"]:
         print(row)
 
@@ -170,12 +173,12 @@ PROJECT_README = """\
 
 ## Workflow
 ```bash
-# Set up the local Python environment (kosmic-python, kodat, numerical stack)
+# Set up the local Python environment (unified kosmic + numerical stack)
 kosmic env init
 
-# Build and execute the simulation
+# Build and execute the simulation (switch backends with --backend openmp|mpi|cuda|kokkos)
 kosmic build
-kosmic run --out data/run01.kodat
+kosmic run --backend openmp --threads 4 --out data/run01.kodat
 
 # Inspect persisted snapshots and checkpoints
 kosmic inspect data/run01.kodat

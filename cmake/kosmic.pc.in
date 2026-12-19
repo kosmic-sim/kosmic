@@ -1,0 +1,10 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+exec_prefix=${prefix}
+libdir=${exec_prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: Kosmic
+Description: Unified Kosmic C++20 computational cosmology platform and Kodat persistence layer
+Version: @PROJECT_VERSION@
+Libs: -L${libdir} -lkosmic
+Cflags: -std=c++20 -I${includedir}

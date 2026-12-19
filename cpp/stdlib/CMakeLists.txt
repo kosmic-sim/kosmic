@@ -1,22 +1,37 @@
-# Kosmic Standard Library (src/stdlib/)
+# Kosmic Standard Library (cpp/stdlib/)
 # Header-only C++20 composable physics & numerical primitives built on kosmic::core.
 
-add_subdirectory(amr)
-add_subdirectory(background)
-add_subdirectory(diagnostics)
-add_subdirectory(elliptic)
-add_subdirectory(evolvers)
-add_subdirectory(gauge)
-add_subdirectory(gw)
-add_subdirectory(initial_conditions)
-add_subdirectory(laws)
-add_subdirectory(math)
-add_subdirectory(operators)
-add_subdirectory(relativity)
-add_subdirectory(stage)
+set(_KOSMIC_STDLIB_SUBDIRS
+  amr
+  background
+  diagnostics
+  elliptic
+  evolvers
+  gauge
+  gw
+  initial_conditions
+  laws
+  math
+  operators
+  relativity
+  stage
+)
+
+foreach(_sub IN LISTS _KOSMIC_STDLIB_SUBDIRS)
+  add_subdirectory(${_sub})
+  if(KOSMIC_MONOREPO_INSTALL)
+    set(_tgt "kosmic_stdlib_${_sub}")
+    set_target_properties(${_tgt} PROPERTIES EXPORT_NAME "stdlib_${_sub}")
+    install(TARGETS ${_tgt} EXPORT KosmicTargets)
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${_sub}/include/"
+      DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    )
+  endif()
+endforeach()
 
 add_library(kosmic_stdlib INTERFACE)
 add_library(Kosmic::Stdlib ALIAS kosmic_stdlib)
+set_target_properties(kosmic_stdlib PROPERTIES EXPORT_NAME Stdlib)
 target_link_libraries(kosmic_stdlib INTERFACE
   Kosmic::Stdlib::Amr
   Kosmic::Stdlib::Background
@@ -32,6 +47,9 @@ target_link_libraries(kosmic_stdlib INTERFACE
   Kosmic::Stdlib::Relativity
   Kosmic::Stdlib::Stage
 )
+if(KOSMIC_MONOREPO_INSTALL)
+  install(TARGETS kosmic_stdlib EXPORT KosmicTargets)
+endif()
 
 option(KOSMIC_STDLIB_BUILD_TESTS "Build kosmic-stdlib tests" OFF)
 if(KOSMIC_STDLIB_BUILD_TESTS)

@@ -16,6 +16,7 @@
 #include "Kosmic/Configuration/FieldConfiguration.h"
 #include "Kosmic/Law/DynamicalLaw.h"
 #include "Kosmic/Stdlib/Operators/CovariantAndVectorOperators.h"
+#include "Kosmic/Stdlib/Math/Fft.h"
 #include "Kosmic/Strategy/Strategy.h"
 
 
@@ -97,46 +98,14 @@ struct GwSpectrumResult {
 
 namespace detail {
 
-inline bool isPow2(std::size_t n) noexcept { return n > 0 && (n & (n - 1)) == 0; }
-
-inline void fft1d(std::complex<double>* data, std::size_t n, std::size_t stride) noexcept {
-  for (std::size_t i = 1, j = 0; i < n; ++i) {
-    std::size_t bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) std::swap(data[i * stride], data[j * stride]);
-  }
-  for (std::size_t len = 2; len <= n; len <<= 1) {
-    const double ang = -2.0 * std::numbers::pi / static_cast<double>(len);
-    const std::complex<double> wlen(std::cos(ang), std::sin(ang));
-    const std::size_t half = len >> 1;
-    for (std::size_t i = 0; i < n; i += len) {
-      std::complex<double> w(1.0, 0.0);
-      for (std::size_t j = 0; j < half; ++j) {
-        const auto u = data[(i + j) * stride];
-        const auto v = data[(i + j + half) * stride] * w;
-        data[(i + j) * stride] = u + v;
-        data[(i + j + half) * stride] = u - v;
-        w *= wlen;
-      }
-    }
-  }
-}
-
 inline void forwardFft3dNormalized(std::vector<std::complex<double>>& buf,
                                    const std::array<std::size_t, 3>& ext) {
   const std::size_t nx = ext[0], ny = ext[1], nz = ext[2];
-  if (!isPow2(nx) || !isPow2(ny) || !isPow2(nz)) {
-    throw std::invalid_argument("GwSpectrumMapping: requires power-of-two 3D lattice extents.");
-  }
-  for (std::size_t i = 0; i < nx; ++i)
-    for (std::size_t j = 0; j < ny; ++j) fft1d(buf.data() + (i * ny + j) * nz, nz, 1);
-  for (std::size_t i = 0; i < nx; ++i)
-    for (std::size_t k = 0; k < nz; ++k) fft1d(buf.data() + i * ny * nz + k, ny, nz);
-  for (std::size_t j = 0; j < ny; ++j)
-    for (std::size_t k = 0; k < nz; ++k) fft1d(buf.data() + j * nz + k, nx, ny * nz);
+  // Buffer layout is (i * ny + j) * nz + k (axis 2 fastest).
+  math::fft::fft3dInPlace(buf, {nz, ny, nx}, false);
   const double inv_n = 1.0 / static_cast<double>(nx * ny * nz);
-  for (auto& z : buf) z *= inv_n;
+  #pragma omp parallel for schedule(static)
+  for (std::size_t idx = 0; idx < buf.size(); ++idx) buf[idx] *= inv_n;
 }
 
 inline double signedK(std::size_t n, std::size_t N, double L) noexcept {

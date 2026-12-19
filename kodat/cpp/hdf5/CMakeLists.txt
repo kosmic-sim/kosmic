@@ -8,3 +8,11 @@ target_include_directories(kodat_hdf5
 )
 target_link_libraries(kodat_hdf5 INTERFACE kodat::schema ${HDF5_LIBRARIES})
 target_compile_features(kodat_hdf5 INTERFACE cxx_std_20)
+
+if(KOSMIC_MONOREPO_INSTALL)
+  set_target_properties(kodat_hdf5 PROPERTIES EXPORT_NAME kodat_hdf5)
+  install(TARGETS kodat_hdf5 EXPORT KosmicTargets)
+  install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  )
+endif()

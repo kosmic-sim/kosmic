@@ -16,6 +16,7 @@
 
 #include "Kosmic/Configuration/FieldConfiguration.h"
 #include "Kosmic/Law/DynamicalLaw.h"
+#include "Kosmic/Stdlib/Math/Fft.h"
 #include "Kosmic/Strategy/Strategy.h"
 
 
@@ -90,62 +91,16 @@ concept HasForwardFft3DService = requires(const Context& ctx,
   ctx.fft().forward3D(buf, ext);
 };
 
-inline bool isPowerOfTwo(std::size_t n) noexcept { return n > 0 && (n & (n - 1)) == 0; }
-
-inline void fft1dInPlace(std::complex<double>* data, std::size_t n, std::size_t stride,
-                         bool inverse) noexcept {
-  for (std::size_t i = 1, j = 0; i < n; ++i) {
-    std::size_t bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      std::swap(data[i * stride], data[j * stride]);
-    }
-  }
-  const double sign = inverse ? 1.0 : -1.0;
-  for (std::size_t len = 2; len <= n; len <<= 1) {
-    const double ang = sign * 2.0 * std::numbers::pi / static_cast<double>(len);
-    const std::complex<double> wlen(std::cos(ang), std::sin(ang));
-    const std::size_t half = len >> 1;
-    for (std::size_t i = 0; i < n; i += len) {
-      std::complex<double> w(1.0, 0.0);
-      for (std::size_t j = 0; j < half; ++j) {
-        const std::complex<double> u = data[(i + j) * stride];
-        const std::complex<double> v = data[(i + j + half) * stride] * w;
-        data[(i + j) * stride] = u + v;
-        data[(i + j + half) * stride] = u - v;
-        w *= wlen;
-      }
-    }
-  }
-}
-
 inline void forwardFft3dNormalized(std::vector<std::complex<double>>& buf,
                                    const std::array<std::size_t, 3>& ext) {
   const std::size_t nx = ext[0];
   const std::size_t ny = ext[1];
   const std::size_t nz = ext[2];
-  if (!isPowerOfTwo(nx) || !isPowerOfTwo(ny) || !isPowerOfTwo(nz)) {
-    throw std::invalid_argument(
-        "PowerSpectrumMapping: fallback FFT requires power-of-two 3D lattice extents.");
-  }
-  for (std::size_t i = 0; i < nx; ++i) {
-    for (std::size_t j = 0; j < ny; ++j) {
-      fft1dInPlace(buf.data() + (i * ny + j) * nz, nz, 1, false);
-    }
-  }
-  for (std::size_t i = 0; i < nx; ++i) {
-    for (std::size_t k = 0; k < nz; ++k) {
-      fft1dInPlace(buf.data() + i * ny * nz + k, ny, nz, false);
-    }
-  }
-  for (std::size_t j = 0; j < ny; ++j) {
-    for (std::size_t k = 0; k < nz; ++k) {
-      fft1dInPlace(buf.data() + j * nz + k, nx, ny * nz, false);
-    }
-  }
+  // Buffer layout is (i * ny + j) * nz + k (axis 2 fastest).
+  math::fft::fft3dInPlace(buf, {nz, ny, nx}, false);
   const double inv_n = 1.0 / static_cast<double>(nx * ny * nz);
-  for (auto& z : buf) z *= inv_n;
+  #pragma omp parallel for schedule(static)
+  for (std::size_t idx = 0; idx < buf.size(); ++idx) buf[idx] *= inv_n;
 }
 
 inline double signedWaveNumber(std::size_t n, std::size_t N, double box_len) noexcept {

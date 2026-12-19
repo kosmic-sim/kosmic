@@ -1,30 +1,31 @@
-# Kosmic Tools (`kosmic-sim/kosmic-tools`)
+# Kosmic Tools (`kosmic_tools`)
 
-System-installable command-line interface (`kosmic`) for the **Kosmic Collaboration** ecosystem. Uses only the Python standard library so it can be installed globally without polluting system Python, while delegating DSL lowering and HDF5 inspection to each research project's `.venv`.
+Unified command-line interface (`kosmic`) for the **Kosmic** monorepo. Uses only the Python standard library so `<prefix>/bin/kosmic` runs cleanly anywhere, while automatically resolving the installed Kosmic prefix (`include/`, `lib/`, `lib/cmake/kosmic/`) or the monorepo checkout root.
 
-## Installation
+## Build & Install (Unified Monorepo)
 ```bash
-# Recommended (isolated global CLI)
-pipx install .
-# or with uv
-uv tool install .
-# or user install
-pip install --user .
+# Bash / POSIX: builds into ./build and stages bin/, include/, lib/ into ./build/install
+./install.sh
+
+# Fish shell
+./install.fish
+
+# Or install directly to a specific prefix (e.g. ~/.local or /opt/kosmic)
+./install.sh --prefix "$HOME/.local"
+# Or re-install from an existing build directory:
+cmake --install build --prefix /opt/kosmic
 ```
 
 ## Quickstart
 ```bash
-# 1. Point kosmic to your local ecosystem checkouts (one-time global setup)
-kosmic config set repos.kosmic_core /path/to/kosmic-core
-kosmic config set repos.kodat /path/to/kodat
-kosmic config set repos.kosmic_python /path/to/kosmic-python
+# 1. Verify toolchain and unified installation (auto-detected)
 kosmic doctor
 
 # 2. Initialize a new research repository step-by-step
 kosmic init my-study
 cd my-study
 
-# 3. Create the project's Python environment (kosmic_dsl + kodat + numpy/scipy/h5py)
+# 3. Create the project's Python environment (kosmic, kosmic_dsl, kodat, numerical stack)
 kosmic env init
 
 # 4. Build, run, and inspect

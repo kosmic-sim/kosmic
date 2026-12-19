@@ -28,6 +28,7 @@ public:
   using geometry_type = G;
   static constexpr unsigned dimension = G::spacetime::spatialDimension;
   static constexpr IndexSpace indexSpace = IndexSpace::GLOBAL;
+  static constexpr bool allSitesValid = true;
 
   using Extents = std::array<std::size_t, dimension>;
   using Position = spacetime::Position<dimension>;
@@ -54,9 +55,6 @@ public:
     if (siteCount_ > maxSize / dimension)
       throw std::overflow_error("UniformLattice: link slot count overflow");
 
-    // No overflow below: each axis term <= siteCount_, so the sum <= siteCount_ * dimension,
-    // which the link-slot check above guarantees fits in std::size_t.
-    // validCellCount_ <= siteCount_: every factor <= its extent.
     validLinkCount_ = 0;
     validCellCount_ = 1;
     for (std::size_t a = 0; a < dimension; ++a) {
@@ -108,8 +106,6 @@ public:
   }
 
   /// Midpoint of the link from its base site along its axis.
-  /// A physical position only if isValid(k); for padded slots the result lies
-  /// half a spacing beyond a bounded upper boundary.
   KOSMIC_FUNCTION Position position(GlobalLink k) const {
     Position x = position(linkSite(k));
     const std::size_t a = linkAxis(k);
@@ -118,7 +114,6 @@ public:
   }
 
   /// Centre of the cell whose lower corner is cellSite(c).
-  /// A physical position only if isValid(c).
   KOSMIC_FUNCTION Position position(GlobalCell c) const {
     Position x = position(cellSite(c));
     for (std::size_t a = 0; a < dimension; ++a) x[a] += 0.5 * spacing_[a];
@@ -129,6 +124,7 @@ public:
 
   KOSMIC_FUNCTION const Extents& extents() const { return extents_; }
   KOSMIC_FUNCTION double spacing(std::size_t axis) const { return spacing_[axis]; }
+  KOSMIC_FUNCTION std::size_t stride(std::size_t axis) const noexcept { return stride_[axis]; }
 
   KOSMIC_FUNCTION GlobalSite linear(const GlobalMultiIndex<dimension>& m) const {
     std::size_t s = 0;
@@ -161,16 +157,36 @@ public:
 
   KOSMIC_FUNCTION bool isBoundary(GlobalSite s, std::size_t axis, Side side) const {
     if (geometry_.domain().periodic[axis]) return false;
-    const std::size_t coord = (s.value / stride_[axis]) % extents_[axis];
+    const std::size_t coord = axisCoord(s, axis);
     return side == Side::LOWER ? (coord == 0) : (coord + 1 == extents_[axis]);
   }
 
+  /// Fast coordinate extraction avoiding redundant division on axis 0 and
+  /// redundant modulo on the outermost axis (dimension - 1).
+  KOSMIC_FUNCTION std::size_t axisCoord(GlobalSite s, std::size_t axis) const noexcept {
+    if (axis == 0) {
+      return (dimension == 1) ? s.value : (s.value % extents_[0]);
+    }
+    if (axis + 1 == dimension) {
+      return s.value / stride_[axis];
+    }
+    return (s.value / stride_[axis]) % extents_[axis];
+  }
+
   KOSMIC_FUNCTION GlobalSite neighbour(GlobalSite s, std::size_t axis, Side side) const {
-    const std::size_t coord = (s.value / stride_[axis]) % extents_[axis];
+    const std::size_t coord = axisCoord(s, axis);
     const std::size_t n = extents_[axis];
     const std::size_t next = (side == Side::LOWER) ? (coord == 0 ? n - 1 : coord - 1)
                                                    : (coord + 1 == n ? 0 : coord + 1);
     return GlobalSite{s.value + (next - coord) * stride_[axis]};
+  }
+
+  /// Branchless, division-free neighbor lookup for interior sites guaranteed
+  /// to be at least `k` cells away from every boundary along `axis`.
+  KOSMIC_FUNCTION GlobalSite neighbourUnchecked(GlobalSite s, std::size_t axis, Side side,
+                                                std::size_t k = 1) const noexcept {
+    const std::size_t offset = k * stride_[axis];
+    return GlobalSite{side == Side::LOWER ? (s.value - offset) : (s.value + offset)};
   }
 
   bool sameLayout(const UniformLattice& other) const {
