@@ -1,11 +1,11 @@
 # Kosmic
 
-[[https://zenodo.org/badge/DOI/10.5281/zenodo.25417127.svg]](https://doi.org/10.5281/zenodo.25417127)
-[[https://img.shields.io/pypi/v/kosmic.svg]](https://pypi.org/project/kosmic/)
-[[https://github.com/kosmic-sim/kosmic/actions/workflows/ci.yml/badge.svg]](https://github.com/kosmic-sim/kosmic/actions/workflows/ci.yml)
-[[https://img.shields.io/badge/C%2B%2B-20-blue.svg]](https://en.cppreference.com/w/cpp/20)
-[[https://img.shields.io/badge/Python-3.10%2B-blue.svg]](https://www.python.org/)
-[[https://img.shields.io/badge/License-MIT-green.svg]](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25417127.svg)](https://doi.org/10.5281/zenodo.25417127)
+[![PyPI](https://img.shields.io/pypi/v/kosmic.svg)](https://pypi.org/project/kosmic/)
+[![CI](https://github.com/kosmic-sim/kosmic/actions/workflows/ci.yml/badge.svg)](https://github.com/kosmic-sim/kosmic/actions/workflows/ci.yml)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://en.cppreference.com/w/cpp/20)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 **Kosmic** is a unified C++20 and Python simulation platform for computational cosmology and classical lattice field theory. It combines a modular, concept-checked C++20 core and physics standard library with a declarative Python DSL that generates zero-overhead C++20 plugins, multi-backend execution (Serial, OpenMP, MPI, CUDA, Kokkos), transactional HDF5 persistence (`KODAT`), and an end-to-end statistical and Simulation-Based Inference (SBI) research stack.
 
